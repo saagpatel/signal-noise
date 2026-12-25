@@ -30,3 +30,13 @@ next-env.d.ts
 # Playwright output
 test-results/
 playwright-report/
+
+# Keys and signing files never belong in Git
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.key
+id_ed25519
+*.mobileprovision
