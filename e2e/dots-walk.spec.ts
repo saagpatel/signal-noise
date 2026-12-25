@@ -15,6 +15,21 @@ test("the crowd walks and the second room shows the model's counts", async ({
 	await expect(summary).toContainText("stayed behind: 5");
 });
 
+test("the second room can be viewed alone and one person followed", async ({
+	page,
+}) => {
+	await page.goto("/chapter/the-test/");
+	await page.getByRole("button", { name: "Second room" }).click();
+	const stage = page.getByRole("img", { name: /^Dot grid of/ });
+	await expect(stage).toHaveAttribute("data-view", "room");
+	await page.getByRole("button", { name: "Follow one person" }).click();
+	await expect(page.getByTestId("followed-person")).toContainText("positive");
+	await page.getByRole("button", { name: "Show the answer" }).click();
+	await expect(page.getByTestId("followed-person")).toContainText(
+		/sick|healthy/,
+	);
+});
+
 test("with reduced motion the still picture shows the same counts", async ({
 	page,
 }) => {

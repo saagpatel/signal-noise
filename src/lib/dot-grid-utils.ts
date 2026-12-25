@@ -153,11 +153,15 @@ const ROOM_GAP = 10;
 export function computeStage(
 	width: number,
 	height: number,
+	view: "crowd" | "room",
 	withRoom: boolean,
 ): Stage {
 	if (!withRoom) {
 		const side = Math.min(width, height);
 		return { crowd: { x: 0, y: 0, w: side, h: side }, room: null };
+	}
+	if (view === "room") {
+		return { crowd: null, room: { x: 0, y: 0, w: width, h: height } };
 	}
 	const side = Math.min(height, width * 0.62);
 	return {

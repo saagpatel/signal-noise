@@ -99,12 +99,18 @@ describe("cellCategories", () => {
 
 describe("stage and walk", () => {
 	it("fits every walker into the second room", () => {
-		const room = computeStage(420, 260, true).room!;
+		const room = computeStage(420, 260, "crowd", true).room!;
 		for (const n of [1, 148, 590, 5_500]) {
 			const g = fitGrid(room, n);
 			expect(g.cols * g.rows).toBeGreaterThanOrEqual(n);
 			expect(g.cell * g.rows).toBeLessThanOrEqual(room.h + 0.001);
 		}
+	});
+
+	it("gives the whole stage to the second room when viewed alone", () => {
+		const stage = computeStage(420, 260, "room", true);
+		expect(stage.crowd).toBeNull();
+		expect(stage.room).toEqual({ x: 0, y: 0, w: 420, h: 260 });
 	});
 
 	it("starts at the origin, ends exactly on the target, and stays under four seconds", () => {

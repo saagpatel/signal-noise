@@ -44,7 +44,10 @@ export default function TheTestContent() {
 				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
 					The crowd walks in when the results arrive. Everyone who tested
 					positive leaves the big room for a second one. Look at who is in that
-					room. Most of them are orange.
+					room. Most of them are orange. Press{" "}
+					<strong className="text-white">Follow one person</strong> to mark one
+					of them. All you know about them is the result. How likely are they to
+					be sick?
 				</p>
 				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
 					At a 0.1% base rate with a 95% accurate test, fewer than 2% of
