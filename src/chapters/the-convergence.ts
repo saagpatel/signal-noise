@@ -1,4 +1,4 @@
-import { mapConvergenceParam } from "@/lib/convergence-map";
+import { evidenceLine } from "@/lib/convergence-map";
 import type { ChapterConfig, ChapterModel } from "@/types/chapter";
 
 const config: ChapterConfig = {
@@ -16,28 +16,28 @@ const config: ChapterConfig = {
 			step: 0.01,
 			defaultValue: 0.5,
 			description:
-				"Maps to the primary parameter of each chapter simultaneously",
+				"Moves all four models from no evidence to the most their own sliders allow",
 		},
 	],
-	equationLatex: String.raw`P(H|E) = \frac{\htmlClass{term-convergenceParam}{P(E|H)} \cdot \htmlClass{term-convergenceParam}{P(H)}}{P(E)}`,
+	equationLatex: String.raw`\log\frac{P(H|E)}{P(\neg H|E)} - \log\frac{P(H)}{P(\neg H)} = \htmlClass{term-convergenceParam}{\log\frac{P(E|H)}{P(E|\neg H)}}`,
 	equationTerms: [
 		{ id: "convergenceParam", latexClass: "term-convergenceParam" },
 	],
 	compute: (params: Record<string, number>): ChapterModel => {
-		const mapped = mapConvergenceParam(params.convergenceParam ?? 0.5);
-		return {
-			params,
-			derived: {
-				ch1BaseRate: mapped[0].params.baseRate,
-				ch2Threshold: mapped[1].params.detectionThreshold,
-				ch3PollAvg: mapped[2].params.pollAverage,
-				ch4Prior: mapped[3].params.prior,
-			},
-		};
+		const derived: Record<string, number> = {};
+		evidenceLine(params.convergenceParam ?? 0.5).forEach((pt, i) => {
+			derived[`prior${i + 1}`] = pt.prior;
+			derived[`posterior${i + 1}`] = pt.posterior;
+			derived[`evidence${i + 1}`] = pt.evidence;
+			derived[`shift${i + 1}`] = pt.shift;
+		});
+		return { params, derived };
 	},
 	annotation: (model: ChapterModel): string => {
 		const d = model.derived;
-		return `Base rate: **${d.ch1BaseRate.toFixed(1)}%** | Threshold: **${d.ch2Threshold.toFixed(1)}\u03c3** | Poll avg: **${d.ch3PollAvg.toFixed(1)}%** | Prior: **${d.ch4Prior.toFixed(0)}%** \u2014 one slider, four models, same pattern.`;
+		const part = (name: string, i: number) =>
+			`${name}: **${d[`evidence${i}`].toFixed(2)}** of evidence, ${(d[`prior${i}`] * 100).toFixed(0)}% to **${(d[`posterior${i}`] * 100).toFixed(1)}%**`;
+		return `${part("Test", 1)} | ${part("Signal", 2)} | ${part("Forecast", 3)} | ${part("Update", 4)}. Same line, four verdicts.`;
 	},
 };
 
