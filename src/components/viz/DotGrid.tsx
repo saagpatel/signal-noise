@@ -268,6 +268,12 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 	const [view, setView] = useState<View>("crowd");
 	const [follow, setFollow] = useState(false);
 	const [pick, setPick] = useState(0);
+	// What a screen reader hears after a key press. A new id says it again.
+	const [note, setNote] = useState({ id: 0, text: "" });
+	const say = useCallback(
+		(text: string) => setNote((n) => ({ id: n.id + 1, text })),
+		[],
+	);
 	const [revealedFor, setRevealedFor] = useState<string | null>(null);
 	const [chosen, setChosen] = useState<{ phase: Phase; sig: string } | null>(
 		null,
@@ -383,12 +389,14 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 	const startWalk = useCallback(() => {
 		setView("crowd");
 		setChosen({ phase: "walking", sig: sigRef.current("crowd") });
-	}, []);
+		say("The people who tested positive are walking to the second room.");
+	}, [say]);
 
 	const showRoomOnly = useCallback(() => {
 		setView("room");
 		setChosen({ phase: "after", sig: "" });
-	}, []);
+		say("Showing the second room alone.");
+	}, [say]);
 
 	// Draw the still crowd and room whenever anything about them changes.
 	useEffect(() => {
@@ -443,6 +451,9 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 			drawMarker(ctx, frame, "walking", plan, t, width, height);
 			if (t >= plan.total) {
 				setChosen({ phase: "after", sig: "" });
+				say(
+					"The walk is over. Everyone who tested positive is in the second room.",
+				);
 				return;
 			}
 			raf = requestAnimationFrame(step);
@@ -458,7 +469,11 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		const canvas = walkRef.current;
 		if (!canvas || !scene || phase === "walking" || canvasUnavailable) return;
 		const ctx = setupCanvas(canvas, width, height, dpr);
-		if (ctx) drawMarker(ctx, scene, phase, null, 0, width, height);
+		if (!ctx) {
+			setWalkUnavailable(true);
+			return;
+		}
+		drawMarker(ctx, scene, phase, null, 0, width, height);
 	}, [scene, phase, width, height, dpr, canvasUnavailable]);
 
 	// Results arrive the first time most of the picture is on screen.
@@ -495,7 +510,13 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 	const roomLabel = `Second room of the dot grid. ${positives.toLocaleString("en-US")} ${unit} with a positive result. ${counts.truePositives} sick, ${counts.falsePositives.toLocaleString("en-US")} healthy.`;
 	const label = view === "room" ? roomLabel : crowdLabel;
 	const noun = unit === "people" ? "person" : "dot";
-	const following = follow && !walkUnavailable;
+	const following = follow && !walkUnavailable && !canvasUnavailable;
+	const answer =
+		following && positives > 0 && revealed && scene && scene.markedK >= 0
+			? scene.cats[scene.walkerCells[scene.markedK]] === 0
+				? `This ${noun} is sick.`
+				: `This ${noun} is healthy. It was a false alarm.`
+			: "";
 	// The share of the dots drawn, which is who the followed person is picked from.
 	const sickShare = ((100 * counts.truePositives) / positives).toFixed(1);
 	let actionLabel = "Send the results";
@@ -507,6 +528,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		if (still) {
 			setView("crowd");
 			setChosen({ phase: phase === "before" ? "after" : "before", sig: "" });
+			say(phase === "before" ? "Showing after." : "Showing before.");
 		} else if (phase !== "walking") {
 			startWalk();
 		}
@@ -555,45 +577,58 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 						{counts.falseNegatives}.
 						{total !== 10_000 ? " Each dot stands for 4 people." : ""}
 					</p>
-					<div className="mt-3 flex flex-wrap items-center gap-2">
-						<Btn
-							label="Whole crowd"
-							pressed={view === "crowd"}
-							onClick={() => setView("crowd")}
-						/>
-						<Btn
-							label="Second room"
-							pressed={view === "room"}
-							onClick={showRoomOnly}
-						/>
-						<Btn
-							label={actionLabel}
-							onClick={onAction}
-							disabled={phase === "walking"}
-						/>
-						{!walkUnavailable && (
+					{!canvasUnavailable && (
+						<div className="mt-3 flex flex-wrap items-center gap-2">
 							<Btn
-								label="Follow one person"
-								pressed={follow}
+								label="Whole crowd"
+								pressed={view === "crowd"}
 								onClick={() => {
-									setFollow((f) => !f);
-									setRevealedFor(null);
+									setView("crowd");
+									say("Showing the whole crowd.");
 								}}
 							/>
-						)}
-						{following && positives > 0 && (
-							<>
+							<Btn
+								label="Second room"
+								pressed={view === "room"}
+								onClick={showRoomOnly}
+							/>
+							<Btn
+								label={actionLabel}
+								onClick={onAction}
+								disabled={phase === "walking"}
+							/>
+							{!walkUnavailable && !canvasUnavailable && (
 								<Btn
-									label="Someone else"
-									onClick={() => setPick((p) => p + 1)}
+									label="Follow one person"
+									pressed={follow}
+									onClick={() => {
+										setFollow((f) => !f);
+										setRevealedFor(null);
+										say(
+											follow
+												? "Stopped following."
+												: "Following one person who tested positive.",
+										);
+									}}
 								/>
-								<Btn
-									label={revealed ? "Hide the answer" : "Show the answer"}
-									onClick={() => setRevealedFor(revealed ? null : person)}
-								/>
-							</>
-						)}
-					</div>
+							)}
+							{following && positives > 0 && (
+								<>
+									<Btn
+										label="Someone else"
+										onClick={() => {
+											setPick((p) => p + 1);
+											say("Picked a different person.");
+										}}
+									/>
+									<Btn
+										label={revealed ? "Hide the answer" : "Show the answer"}
+										onClick={() => setRevealedFor(revealed ? null : person)}
+									/>
+								</>
+							)}
+						</div>
+					)}
 					{following && positives === 0 && (
 						<p className="mt-2 font-mono text-[11px] leading-relaxed text-zinc-300">
 							Nobody here tested positive, so there is no one to follow.
@@ -608,13 +643,20 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 							The white dot with a ring is one {noun} picked from the room. The
 							test came back positive. In the room, {sickShare}% of {unit} are
 							sick.
-							{revealed && scene
-								? scene.cats[scene.walkerCells[scene.markedK]] === 0
-									? ` This ${noun} is sick.`
-									: ` This ${noun} is healthy. It was a false alarm.`
-								: ` Is this ${noun} sick?`}
+							{revealed ? "" : ` Is this ${noun} sick?`}
 						</p>
 					)}
+					<p role="status" data-testid="dots-status" className="sr-only">
+						<span key={note.id}>{note.text}</span>
+					</p>
+					{/* Always on the page, so a screen reader hears the answer arrive. */}
+					<p
+						role="status"
+						data-testid="follow-answer"
+						className={`font-mono text-[11px] leading-relaxed text-zinc-300 ${answer ? "mt-2" : ""}`}
+					>
+						{answer}
+					</p>
 					<div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
 						{LEGEND.map((item) => (
 							<div key={item.key} className="flex items-center gap-1.5">
