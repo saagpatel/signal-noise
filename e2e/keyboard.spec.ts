@@ -47,10 +47,17 @@ test("all seven chapters can be completed with the keyboard", async ({
 
 		// Every slider: reachable by Tab, moved by arrows, Home and End.
 		await expect(page.getByRole("slider").first()).toBeVisible();
-		const count = await page.getByRole("slider").count();
-		expect(count).toBeGreaterThan(0);
-		for (let s = 0; s < count; s++) {
-			await tabUntil(page, (f) => f.role === "slider");
+		const expected = await page
+			.getByRole("slider")
+			.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+		expect(expected.length).toBeGreaterThan(0);
+		expect(new Set(expected).size).toBe(expected.length);
+		const reached: string[] = [];
+		while (reached.length < expected.length) {
+			const { name } = await tabUntil(page, (f) => f.role === "slider");
+			// Coming round to one again means Tab skips another.
+			expect(reached).not.toContain(name);
+			reached.push(name);
 			const slider = page.locator(":focus");
 			const min = Number(await slider.getAttribute("aria-valuemin"));
 			const max = Number(await slider.getAttribute("aria-valuemax"));
@@ -63,6 +70,7 @@ test("all seven chapters can be completed with the keyboard", async ({
 				Number(await slider.getAttribute("aria-valuenow")),
 			).toBeGreaterThan(min);
 		}
+		expect(reached.sort()).toEqual(expected.sort());
 
 		if (slug === "the-test") {
 			await tabUntil(page, (f) =>

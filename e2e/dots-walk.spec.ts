@@ -54,8 +54,11 @@ test("the second room can be viewed alone and one person followed", async ({
 }) => {
 	await page.goto("/chapter/the-test/");
 	await page.getByRole("button", { name: "Second room" }).click();
-	const stage = page.getByRole("img", { name: /^Dot grid of/ });
-	await expect(stage).toHaveAttribute("data-view", "room");
+	const room = page.getByRole("img", { name: /^Second room/ });
+	await expect(room).toHaveAttribute("data-view", "room");
+	await expect(room).toHaveAccessibleName(
+		"Second room of the dot grid. 590 people with a positive result. 95 sick, 495 healthy.",
+	);
 	await page.getByRole("button", { name: "Follow one person" }).click();
 	await expect(page.getByTestId("followed-person")).toContainText("positive");
 	await page.getByRole("button", { name: "Show the answer" }).click();
@@ -64,6 +67,30 @@ test("the second room can be viewed alone and one person followed", async ({
 	// A slider move changes who tests positive, so the question is open again.
 	await page.getByRole("slider", { name: /Base Rate/ }).press("ArrowRight");
 	await expect(person).toContainText("Do they have it?");
+	// Moving it back asks again. The old answer does not return by itself.
+	await page.getByRole("slider", { name: /Base Rate/ }).press("ArrowLeft");
+	await expect(person).toContainText("16.1% of people are sick");
+	await expect(person).toContainText("Do they have it?");
+	await page.getByRole("button", { name: "Whole crowd" }).click();
+	await expect(page.getByRole("img", { name: /^Dot grid of/ })).toBeVisible();
+});
+
+test("the share in the followed person's room is the share of the dots drawn", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/chapter/the-test/");
+	await page.getByRole("button", { name: "Follow one person" }).click();
+	await page.getByRole("slider", { name: /Base Rate/ }).press("Home");
+	await page.getByRole("slider", { name: /Sensitivity/ }).press("Home");
+	await page.getByRole("slider", { name: /Specificity/ }).press("End");
+	// The model says 33.4%. The picture has two red dots and two orange ones.
+	await expect(page.getByTestId("room-summary")).toContainText(
+		"Positive results: 4 dots. 2 sick (red). 2 healthy (orange).",
+	);
+	await expect(page.getByTestId("followed-person")).toContainText(
+		"50.0% of dots are sick",
+	);
 });
 
 test("with reduced motion the still picture shows the same counts", async ({

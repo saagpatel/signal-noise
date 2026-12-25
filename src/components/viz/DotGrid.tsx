@@ -280,6 +280,8 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 	const settings = JSON.stringify(model.params);
 	const person = `${pick}|${settings}|${total}`;
 	const revealed = revealedFor === person;
+	// Forget an old answer for good, so moving a slider back does not show it again.
+	if (revealedFor !== null && !revealed) setRevealedFor(null);
 
 	const withRoom = !compact;
 	const sceneRef = useRef<Scene | null>(null);
@@ -488,8 +490,12 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 
 	const unit = total === 10_000 ? "people" : "dots";
 	const positives = counts.truePositives + counts.falsePositives;
-	const label = `Dot grid of ${total.toLocaleString("en-US")} ${unit}. ${counts.truePositives} sick and positive, ${counts.falsePositives} healthy and positive, ${counts.falseNegatives} sick and negative, ${counts.trueNegatives.toLocaleString("en-US")} healthy and negative.`;
+	const crowdLabel = `Dot grid of ${total.toLocaleString("en-US")} ${unit}. ${counts.truePositives} sick and positive, ${counts.falsePositives} healthy and positive, ${counts.falseNegatives} sick and negative, ${counts.trueNegatives.toLocaleString("en-US")} healthy and negative.`;
+	const roomLabel = `Second room of the dot grid. ${positives.toLocaleString("en-US")} ${unit} with a positive result. ${counts.truePositives} sick, ${counts.falsePositives.toLocaleString("en-US")} healthy.`;
+	const label = view === "room" ? roomLabel : crowdLabel;
 	const following = follow && !walkUnavailable;
+	// The share of the dots drawn, which is who the followed person is picked from.
+	const sickShare = ((100 * counts.truePositives) / positives).toFixed(1);
 	let actionLabel = "Send the results";
 	if (still) actionLabel = phase === "before" ? "Show after" : "Show before";
 	else if (phase === "walking") actionLabel = "Walking";
@@ -586,14 +592,18 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 							</>
 						)}
 					</div>
-					{following && (
+					{following && positives === 0 && (
+						<p className="mt-2 font-mono text-[11px] leading-relaxed text-zinc-300">
+							Nobody here tested positive, so there is no one to follow.
+						</p>
+					)}
+					{following && positives > 0 && (
 						<p
 							data-testid="followed-person"
 							className="mt-2 font-mono text-[11px] leading-relaxed text-zinc-300"
 						>
 							The white dot with a ring is one person. Their test came back
-							positive. In their room, {(d.ppv * 100).toFixed(1)}% of people are
-							sick.
+							positive. In their room, {sickShare}% of {unit} are sick.
 							{revealed
 								? scene && scene.cats[scene.walkerCells[scene.markedK]] === 0
 									? " This person is sick."
