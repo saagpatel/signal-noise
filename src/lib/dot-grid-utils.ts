@@ -108,6 +108,16 @@ export function shuffledOrder(n: number, seed: number): Uint32Array {
 	return order;
 }
 
+/**
+ * Which walker the "pick"th person is. The picks run through a fixed shuffle
+ * of all n walkers, so two picks in a row differ whenever n is at least 2,
+ * and n picks in a row name everyone once.
+ */
+export function pickWalker(n: number, pick: number): number {
+	if (n <= 0) return -1;
+	return shuffledOrder(n, 4_242)[pick % n];
+}
+
 export const CATEGORY_CODES: DotCategory[] = [
 	"truePositive",
 	"falseNegative",

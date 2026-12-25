@@ -93,6 +93,27 @@ test("the share in the followed person's room is the share of the dots drawn", a
 	);
 });
 
+test("Someone else always picks a different person, through a full cycle of a 15-person room", async ({
+	page,
+}) => {
+	await page.goto("/chapter/the-test/");
+	await page.getByRole("button", { name: "Follow one person" }).click();
+	await page.getByRole("slider", { name: /Base Rate/ }).press("Home");
+	await page.getByRole("slider", { name: /Sensitivity/ }).press("Home");
+	await page.getByRole("slider", { name: /Specificity/ }).press("End");
+	await expect(page.getByTestId("room-summary")).toContainText("15 people");
+	const person = page.getByTestId("followed-person");
+	const seen: string[] = [(await person.getAttribute("data-walker")) ?? ""];
+	for (let i = 0; i < 15; i++) {
+		await page.getByRole("button", { name: "Someone else" }).click();
+		const now = (await person.getAttribute("data-walker")) ?? "";
+		expect(now).not.toBe(seen[seen.length - 1]);
+		seen.push(now);
+	}
+	expect(new Set(seen.slice(0, 15)).size).toBe(15);
+	expect(seen[15]).toBe(seen[0]);
+});
+
 test("with reduced motion the still picture shows the same counts", async ({
 	page,
 }) => {

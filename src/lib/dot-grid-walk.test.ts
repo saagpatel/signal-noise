@@ -6,6 +6,7 @@ import {
 	computeGridLayout,
 	computeStage,
 	fitGrid,
+	pickWalker,
 	planWalk,
 	scaleCounts,
 	shuffledOrder,
@@ -204,5 +205,30 @@ describe("stage and walk", () => {
 				if (t > plan.total) expect(side).toBeCloseTo(size.room, 5);
 			}
 		}
+	});
+});
+
+describe("pickWalker", () => {
+	it("names a different person each time, and everyone once in a full cycle", () => {
+		const c = scaleCounts(
+			modelCounts({ baseRate: 0.1, sensitivity: 50, specificity: 99.9 }),
+			10_000,
+		);
+		const room = c.truePositives + c.falsePositives;
+		expect(room).toBe(15);
+		for (const n of [2, 3, 15, 148, 590]) {
+			const seen = new Set<number>();
+			for (let pick = 0; pick < 3 * n; pick++) {
+				const now = pickWalker(n, pick);
+				expect(now).toBeGreaterThanOrEqual(0);
+				expect(now).toBeLessThan(n);
+				expect(now).not.toBe(pickWalker(n, pick + 1));
+				if (pick < n) seen.add(now);
+				expect(now).toBe(pickWalker(n, pick + n));
+			}
+			expect(seen.size).toBe(n);
+		}
+		expect(pickWalker(1, 7)).toBe(0);
+		expect(pickWalker(0, 3)).toBe(-1);
 	});
 });

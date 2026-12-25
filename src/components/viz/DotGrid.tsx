@@ -8,6 +8,7 @@ import {
 	computeGridLayout,
 	computeStage,
 	fitGrid,
+	pickWalker,
 	planWalk,
 	scaleCounts,
 	shuffledOrder,
@@ -330,7 +331,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 			withRoom && stage.room && n > 0 ? fitGrid(stage.room, n) : null;
 		const markedK =
 			withRoom && follow && !walkUnavailable && n > 0
-				? (Math.imul(pick + 1, 2_654_435_761) >>> 0) % n
+				? pickWalker(n, pick)
 				: -1;
 		return {
 			total,
@@ -600,6 +601,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 					{following && positives > 0 && (
 						<p
 							data-testid="followed-person"
+							data-walker={scene?.markedK}
 							className="mt-2 font-mono text-[11px] leading-relaxed text-zinc-300"
 						>
 							The white dot with a ring is one person. Their test came back
