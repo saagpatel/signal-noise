@@ -39,16 +39,32 @@ def load_returns(cache: Path, refresh: bool):
     zpath = cache / "F-F_Research_Data_Factors_daily_CSV.zip"
     if refresh or not zpath.exists():
         req = urllib.request.Request(URL, headers={"User-Agent": "signal-noise-counts"})
+        # Keep the old archive until the new one has been read in full.
+        fresh = zpath.with_suffix(".new")
         with urllib.request.urlopen(req, timeout=60) as resp:
-            zpath.write_bytes(resp.read())
-    with zipfile.ZipFile(zpath) as z:
+            fresh.write_bytes(resp.read())
+        try:
+            read_archive(fresh)
+        except Exception:
+            fresh.unlink()
+            raise
+        fresh.replace(zpath)
+    return read_archive(zpath)
+
+
+def read_archive(path: Path):
+    with zipfile.ZipFile(path) as z:
         name = z.namelist()[0]
         text = z.read(name).decode("latin-1")
     days = []
     for row in csv.reader(io.StringIO(text)):
         if row and re.fullmatch(r"\d{8}", row[0].strip()):
             mkt_rf, rf = float(row[1]), float(row[4])
+            if min(mkt_rf, rf) <= -99:  # the library writes -99.99 or -999 for "missing"
+                raise ValueError(f"{path.name} has no value for {row[0].strip()}")
             days.append((row[0].strip(), mkt_rf + rf))
+    if len(days) <= WINDOW:
+        raise ValueError(f"{path.name} holds only {len(days)} days")
     return days
 
 
@@ -76,13 +92,18 @@ def t_two_tail(k, df=T_DF):
 def build(days):
     r = [x for _, x in days]
     n = len(r)
-    mean = sum(r) / n
     sd = sample_std(r)
-    whole = [sum(1 for x in r if abs(x - mean) / sd > k) for k in THRESHOLDS]
+    # Both counts measure distance from zero, so the only thing that differs
+    # between them is which days set the size of one deviation.
+    whole = [sum(1 for x in r if abs(x) / sd > k) for k in THRESHOLDS]
     scaled = []
     for t in range(WINDOW, n):
         scaled.append(r[t] / sample_std(r[t - WINDOW : t]))
     real_scaled = [sum(1 for z in scaled if abs(z) > k) for k in THRESHOLDS]
+    in_both = [
+        sum(1 for x, z in zip(r[WINDOW:], scaled) if abs(x) / sd > k and abs(z) > k)
+        for k in THRESHOLDS
+    ]
     return {
         "source": {
             "name": "Kenneth R. French Data Library, Fama/French 3 Factors [Daily], US market return",
@@ -102,6 +123,7 @@ def build(days):
             "window": WINDOW,
             "days": len(scaled),
             "real": real_scaled,
+            "alsoInWhole": in_both,
             "expected": [len(scaled) * t_two_tail(k) for k in THRESHOLDS],
             "expectedNormal": [len(scaled) * normal_two_tail(k) for k in THRESHOLDS],
         },

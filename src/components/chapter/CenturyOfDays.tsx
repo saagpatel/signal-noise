@@ -46,7 +46,6 @@ export function CenturyOfDays() {
 
 	const rows = tailRows(rescaled);
 	const real5 = MARKET.whole.real[FIVE];
-	const years = Math.round(MARKET.days / 252);
 	const share = Math.round(fallShare() * 100);
 	const left = MARKET.rescaled.real[FIVE];
 	const days = MARKET.days.toLocaleString("en-US");
@@ -58,10 +57,11 @@ export function CenturyOfDays() {
 			</h2>
 			<p className="font-serif text-lg font-light leading-relaxed text-zinc-300">
 				The bell curve says a day beyond 5 deviations should come about once in
-				6,900 years. The record covers about {years} years and {days} trading
-				days, from {monthOf(MARKET.firstDay)} to {monthOf(MARKET.lastDay)}. A
-				deviation here is one standard deviation of the whole record. Before you
-				look: how many days do you think landed beyond 5 deviations?
+				6,900 years. The record has {days} trading days, from{" "}
+				{monthOf(MARKET.firstDay)} to {monthOf(MARKET.lastDay)}. A deviation
+				here is one standard deviation of the whole record, and every move is
+				measured from zero. Before you look: how many days do you think landed
+				beyond 5 deviations?
 			</p>
 			<div
 				role="group"
@@ -83,7 +83,7 @@ export function CenturyOfDays() {
 			{/* Always on the page, so a screen reader hears the answer arrive. */}
 			<p
 				role="status"
-				className="mt-6 font-serif text-lg font-light leading-relaxed text-zinc-300 empty:hidden"
+				className={`font-serif text-lg font-light leading-relaxed text-zinc-300 ${guess === null ? "" : "mt-6"}`}
 			>
 				{guess !== null && (
 					<>
@@ -149,17 +149,23 @@ export function CenturyOfDays() {
 					{rescaled && (
 						<p className="mt-2 font-mono text-[10px] text-muted">
 							Each day is divided by the standard deviation of the 21 trading
-							days before it. Expected counts allow for judging the swing from
-							only 21 days, so they run above the plain bell curve.
+							days before it. The first 21 days only supply that swing, which
+							leaves {MARKET.rescaled.days.toLocaleString("en-US")} to count.
+							Expected counts allow for judging the swing from only 21 days, so
+							they run above the plain bell curve.
 						</p>
 					)}
 					<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
 						Now judge each day against the swing of the 21 trading days before
-						it. The count beyond 5 deviations falls by {share} percent, from{" "}
-						{real5} to {left}, because wild days tend to arrive in wild
-						stretches. But {left} is still far above the{" "}
-						{formatCount(MARKET.rescaled.expected[FIVE])} you would expect.
-						Changing volatility explains part of the fat tails, not all of them.
+						it, still from zero. The count beyond 5 deviations falls by {share}{" "}
+						percent, from {real5} to {left}. They are mostly different days:
+						only {MARKET.rescaled.alsoInWhole[FIVE]} are in both counts. A big
+						day in the middle of a wild stretch stops standing out, and a
+						smaller one after a calm stretch starts to. Still, {left} is far
+						above the {formatCount(MARKET.rescaled.expected[FIVE])} you would
+						expect from a bell curve whose swing never changed. The counts do
+						not say where the rest comes from. The swing may have jumped before
+						21 days could show it.
 					</p>
 					<p className="mt-4 font-serif text-base font-light leading-relaxed text-zinc-400">
 						Some of these days have names. The Dow moves below are not the

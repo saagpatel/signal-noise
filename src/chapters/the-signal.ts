@@ -4,6 +4,9 @@ import type { ChapterConfig, ChapterModel } from "@/types/chapter";
 /** Share of what the telescope sees that is a real signal. Fixed, and printed in the caption. */
 export const SIGNAL_PRIOR = 0.1;
 
+/** Below this share of flagged readings the caption stops quoting ratios. */
+const RARE = 1e-6;
+
 const config: ChapterConfig = {
 	slug: "the-signal",
 	number: 2,
@@ -60,10 +63,9 @@ const config: ChapterConfig = {
 		const dPrimeValue = noise > 0 ? dPrime(signal, noise) : 0;
 		const realFlags = detectionRate * SIGNAL_PRIOR;
 		const falseFlags = far * (1 - SIGNAL_PRIOR);
-		const falsePerTrue =
-			detectionRate > 0.001 ? Number((falseFlags / realFlags).toFixed(1)) : 0;
-		const realGivenFlag =
-			realFlags + falseFlags > 0 ? realFlags / (realFlags + falseFlags) : 0;
+		const flagged = realFlags + falseFlags;
+		const falsePerTrue = realFlags > 0 ? falseFlags / realFlags : 0;
+		const realGivenFlag = flagged > 0 ? realFlags / flagged : 0;
 
 		return {
 			params,
@@ -72,6 +74,7 @@ const config: ChapterConfig = {
 				falseAlarmRate: far,
 				snr: snrValue,
 				dPrime: dPrimeValue,
+				flagged,
 				falsePerTrue,
 				realGivenFlag,
 			},
@@ -82,7 +85,11 @@ const config: ChapterConfig = {
 		const detPct = (d.detectionRate * 100).toFixed(1);
 		const farPct = (d.falseAlarmRate * 100).toFixed(1);
 		const real = (d.realGivenFlag * 100).toFixed(1);
-		return `Fixed prior: **${SIGNAL_PRIOR * 100}%** of what the telescope sees is a real signal. Detection rate: **${detPct}%**. False alarm rate: **${farPct}%**. d\u2032 = **${d.dPrime.toFixed(2)}**. For every real signal detected, roughly **${d.falsePerTrue}** false alarms fire. Of everything flagged, **${real}%** is real.`;
+		const flags =
+			d.flagged < RARE
+				? "At these settings fewer than one reading in a million is flagged."
+				: `For every real signal detected, roughly **${d.falsePerTrue.toFixed(1)}** false alarms fire. Of everything flagged, **${real}%** is real.`;
+		return `Fixed prior: **${SIGNAL_PRIOR * 100}%** of what the telescope sees is a real signal. Detection rate: **${detPct}%**. False alarm rate: **${farPct}%**. d\u2032 = **${d.dPrime.toFixed(2)}**. ${flags}`;
 	},
 };
 

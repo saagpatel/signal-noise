@@ -136,5 +136,28 @@ describe("the-signal config", () => {
 			});
 			expect(config.annotation(m)).toContain("**");
 		});
+
+		it("quotes two statistics that agree when flags are rare", () => {
+			const m = config.compute({
+				detectionThreshold: 4,
+				signalStrength: 0,
+				noiseStd: 1,
+			});
+			// No signal: a flag says nothing, so one flag in ten is real.
+			expect(m.derived.falsePerTrue).toBeCloseTo(9, 6);
+			expect(m.derived.realGivenFlag).toBeCloseTo(0.1, 6);
+			expect(config.annotation(m)).toContain("roughly **9.0** false alarms");
+			expect(config.annotation(m)).toContain("**10.0%** is real");
+		});
+
+		it("quotes no ratio when next to nothing is flagged", () => {
+			const m = config.compute({
+				detectionThreshold: 4,
+				signalStrength: 0,
+				noiseStd: 0.5,
+			});
+			expect(config.annotation(m)).toContain("fewer than one reading");
+			expect(config.annotation(m)).not.toContain("false alarms");
+		});
 	});
 });
