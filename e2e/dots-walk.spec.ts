@@ -214,4 +214,24 @@ test("without a canvas for the walkers the picture still switches both ways", as
 	await page.getByRole("button", { name: "Show before" }).click();
 	await expect(stage).toHaveAttribute("data-phase", "before");
 	await expect(page.getByRole("button", { name: "Show after" })).toBeEnabled();
+	// With nowhere to draw the person, the follow controls are not offered.
+	await expect(
+		page.getByRole("button", { name: "Follow one person" }),
+	).toHaveCount(0);
+});
+
+test("with reduced motion one person can be followed in the second room", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/chapter/the-test/");
+	await page.getByRole("button", { name: "Second room" }).click();
+	await page.getByRole("button", { name: "Follow one person" }).click();
+	const person = page.getByTestId("followed-person");
+	await expect(person).toContainText("Is this person sick?");
+	await page.getByRole("button", { name: "Show the answer" }).click();
+	await expect(person).toContainText(/This person is (sick|healthy)/);
+	const room = page.getByRole("img", { name: /^Second room/ });
+	const shown = await painted(room, "walk");
+	expect(shown.red + shown.orange).toBeGreaterThan(0);
 });
