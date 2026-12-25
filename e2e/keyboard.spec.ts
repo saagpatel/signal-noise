@@ -73,10 +73,40 @@ test("all seven chapters can be completed with the keyboard", async ({
 		expect(reached.sort()).toEqual(expected.sort());
 
 		if (slug === "the-test") {
+			const stage = page.getByRole("img", {
+				name: /^Dot grid of|^Second room/,
+			});
+			// The second room alone.
+			await tabUntil(page, (f) => f.name === "Second room");
+			await page.keyboard.press("Enter");
+			await expect(stage).toHaveAttribute("data-view", "room");
+			await expect(
+				page.getByRole("button", { name: "Second room" }),
+			).toHaveAttribute("aria-pressed", "true");
+			// The walk starts from the keyboard and brings the whole crowd back.
 			await tabUntil(page, (f) =>
-				/^(Send the results|Replay the walk|Walking)$/.test(f.name),
+				/^(Send the results|Replay the walk)$/.test(f.name),
 			);
 			await page.keyboard.press("Space");
+			await expect(stage).toHaveAttribute("data-phase", "walking");
+			await expect(stage).toHaveAttribute("data-view", "crowd");
+			await expect(stage).toHaveAttribute("data-phase", "after", {
+				timeout: 15_000,
+			});
+			// Follow one person, pick someone else, then show the answer.
+			await tabUntil(page, (f) => f.name === "Follow one person");
+			await page.keyboard.press("Enter");
+			const person = page.getByTestId("followed-person");
+			await expect(person).toContainText("Do they have it?");
+			const first = await person.getAttribute("data-walker");
+			await tabUntil(page, (f) => f.name === "Someone else");
+			await page.keyboard.press("Enter");
+			await expect(person).not.toHaveAttribute("data-walker", first ?? "");
+			await tabUntil(page, (f) => f.name === "Show the answer");
+			await page.keyboard.press("Space");
+			await expect(person).toContainText(/This person is (sick|healthy)/);
+			await expect(person).not.toContainText("Do they have it?");
+			await expect(page.locator(":focus")).toHaveText("Hide the answer");
 		}
 		if (slug === "the-market") {
 			await tabUntil(page, (f) => f.name === "None");
