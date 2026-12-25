@@ -110,6 +110,9 @@ export interface LinePoint {
 	evidence: number;
 }
 
+/** Integration noise around nothing is nothing, so no text can read "-0.00". */
+const settle = (evidence: number) => (Math.abs(evidence) < 1e-9 ? 0 : evidence);
+
 /** The four points for one shared parameter. `shift` should equal `evidence`. */
 export function evidenceLine(t: number): LinePoint[] {
 	return MAPPINGS.map((m) => {
@@ -122,7 +125,7 @@ export function evidenceLine(t: number): LinePoint[] {
 			prior: m.prior,
 			posterior,
 			shift: toLogOdds(posterior) - toLogOdds(m.prior),
-			evidence: m.evidence(params),
+			evidence: settle(m.evidence(params)),
 		};
 	});
 }
