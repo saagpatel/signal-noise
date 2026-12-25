@@ -18,26 +18,23 @@ describe("the-convergence config", () => {
 	});
 
 	describe("compute", () => {
-		it("at convergenceParam=0, maps to minimum values", () => {
+		it("starts with no evidence and every dot at its start", () => {
 			const m = config.compute({ convergenceParam: 0 });
-			expect(m.derived.ch1BaseRate).toBeCloseTo(0.1, 2);
-			expect(m.derived.ch2Threshold).toBeCloseTo(0.5, 2);
-			expect(m.derived.ch3PollAvg).toBeCloseTo(45, 2);
-			expect(m.derived.ch4Prior).toBeCloseTo(1, 2);
+			for (const i of [1, 2, 3, 4]) {
+				expect(m.derived[`evidence${i}`]).toBeCloseTo(0, 6);
+				expect(m.derived[`posterior${i}`]).toBeCloseTo(
+					m.derived[`prior${i}`],
+					6,
+				);
+			}
 		});
 
-		it("at convergenceParam=1, maps to maximum values", () => {
+		it("ends with the most evidence each chapter allows", () => {
 			const m = config.compute({ convergenceParam: 1 });
-			expect(m.derived.ch1BaseRate).toBeCloseTo(10, 2);
-			expect(m.derived.ch2Threshold).toBeCloseTo(4.0, 2);
-			expect(m.derived.ch3PollAvg).toBeCloseTo(55, 2);
-			expect(m.derived.ch4Prior).toBeCloseTo(99, 2);
-		});
-
-		it("at convergenceParam=0.5, maps to midpoints", () => {
-			const m = config.compute({ convergenceParam: 0.5 });
-			expect(m.derived.ch3PollAvg).toBeCloseTo(50, 1);
-			expect(m.derived.ch4Prior).toBeCloseTo(50, 1);
+			expect(m.derived.evidence1).toBeCloseTo(2.94, 2);
+			expect(m.derived.evidence2).toBeCloseTo(3.61, 2);
+			expect(m.derived.evidence3).toBeCloseTo(2.56, 2);
+			expect(m.derived.evidence4).toBeCloseTo(2.3, 2);
 		});
 
 		it("all derived values are finite", () => {
@@ -69,13 +66,13 @@ describe("the-convergence config", () => {
 			expect(config.annotation(m)).toContain("**");
 		});
 
-		it("contains all 4 mapped values", () => {
+		it("names all four models", () => {
 			const m = config.compute({ convergenceParam: 0.5 });
 			const text = config.annotation(m);
-			expect(text).toContain("Base rate");
-			expect(text).toContain("Threshold");
-			expect(text).toContain("Poll avg");
-			expect(text).toContain("Prior");
+			for (const name of ["Test", "Signal", "Forecast", "Update"]) {
+				expect(text).toContain(name);
+			}
+			expect(text).toContain("Same line");
 		});
 	});
 });

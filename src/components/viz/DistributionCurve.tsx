@@ -198,7 +198,11 @@ export function DistributionCurve({
 					width={width}
 					height={height}
 					className="overflow-visible"
-					aria-label="Distribution curve visualization"
+					aria-label={
+						mode === "election"
+							? `Distribution of vote share. Centered on ${mean.toFixed(1)}%, spread ${std.toFixed(2)} points. Win probability ${(winProb * 100).toFixed(1)}%.`
+							: `Distribution of daily returns. Spread ${std.toFixed(2)}% a day. Today's move ${model.params.dailyMove.toFixed(1)}%, ${Math.abs(model.derived.zScore).toFixed(2)} deviations.`
+					}
 					role="img"
 				>
 					<g transform={`translate(${margin.left},${margin.top})`}>
@@ -236,7 +240,7 @@ export function DistributionCurve({
 							y1={0}
 							x2={thresholdX}
 							y2={innerH}
-							stroke="#71717a"
+							stroke="#878791"
 							strokeWidth={1}
 							strokeDasharray="4 4"
 						/>
@@ -247,7 +251,7 @@ export function DistributionCurve({
 								x={thresholdX}
 								y={-8}
 								textAnchor="middle"
-								fill="#71717a"
+								fill="#878791"
 								fontSize={11}
 								fontFamily="var(--font-jetbrains), monospace"
 							>
@@ -316,7 +320,7 @@ export function DistributionCurve({
 									y1={innerH}
 									x2={xScale(tick)}
 									y2={innerH + 4}
-									stroke="#71717a"
+									stroke="#878791"
 									strokeWidth={1}
 								/>
 								{!compact && (
@@ -324,7 +328,7 @@ export function DistributionCurve({
 										x={xScale(tick)}
 										y={innerH + 18}
 										textAnchor="middle"
-										fill="#71717a"
+										fill="#878791"
 										fontSize={10}
 										fontFamily="var(--font-jetbrains), monospace"
 									>
@@ -340,7 +344,7 @@ export function DistributionCurve({
 								x={innerW / 2}
 								y={innerH + 36}
 								textAnchor="middle"
-								fill="#71717a"
+								fill="#878791"
 								fontSize={11}
 								fontFamily="var(--font-jetbrains), monospace"
 							>

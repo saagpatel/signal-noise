@@ -49,7 +49,7 @@ export default function RootLayout({
 			className={`${newsreader.variable} ${jetbrainsMono.variable}`}
 		>
 			<body>
-				{children}
+				<main>{children}</main>
 				<Analytics />
 			</body>
 		</html>
