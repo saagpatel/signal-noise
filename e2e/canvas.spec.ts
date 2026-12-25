@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 for (const { slug, visualization, slider } of [
 	{
 		slug: "the-test",
-		visualization: "Dot grid visualization",
+		visualization: /^Dot grid of/,
 		slider: "Base Rate",
 	},
 	{
@@ -18,7 +18,8 @@ for (const { slug, visualization, slider } of [
 		await page.goto(`/chapter/${slug}/`);
 		const canvas = page
 			.getByRole("img", { name: visualization })
-			.locator("canvas");
+			.locator("canvas")
+			.first();
 		await expect(canvas).toBeVisible();
 		const pixels = () =>
 			canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
