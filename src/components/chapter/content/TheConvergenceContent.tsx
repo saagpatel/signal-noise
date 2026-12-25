@@ -78,12 +78,13 @@ export default function TheConvergenceContent() {
 					prior of 50 percent and one piece of evidence.
 				</p>
 				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
-					The poll needs one more assumption. A poll does not give a yes or a
-					no. It gives a spread of vote shares that fit the data. The poll sits
-					on this line only if you start with a flat belief about the vote
-					share, so that your starting chance of a win is 50 percent. The
-					evidence is then how much of that spread lies above 50 percent
-					compared with below it.
+					The Forecast takes one shortcut. A poll does not give a yes or a no.
+					It gives a spread of vote shares that fit the data. Here every vote
+					share starts out equally likely, so the starting chance of a win is 50
+					percent, and the evidence is simply how much of the spread lies above
+					50 percent compared with below it. Start with another belief and the
+					line still holds, but some vote shares count for more when you add the
+					spread up.
 				</p>
 			</NarrativeBlock>
 
