@@ -96,13 +96,13 @@ test("the second room can be viewed alone and one person followed", async ({
 	await expect(page.getByTestId("follow-answer")).toHaveText("");
 	// Moving it back asks again. The old answer does not return by itself.
 	await page.getByRole("slider", { name: /Base Rate/ }).press("ArrowLeft");
-	await expect(person).toContainText("16.1% of people are sick");
+	await expect(person).toContainText("16.1% are sick");
 	await expect(person).toContainText("Is this person sick?");
 	await page.getByRole("button", { name: "Whole crowd" }).click();
 	await expect(page.getByRole("img", { name: /^Dot grid of/ })).toBeVisible();
 });
 
-test("the share in the followed person's room is the share of the dots drawn", async ({
+test("on phones the share is the exact one, and the rounding of the dots is told", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -113,16 +113,29 @@ test("the share in the followed person's room is the share of the dots drawn", a
 	await page.getByRole("slider", { name: /Specificity/ }).press("End");
 	// The model says 33.4%. The picture has two red dots and two orange ones.
 	await expect(page.getByTestId("room-summary")).toContainText(
+		"Each dot stands for about 4 people, rounded to whole dots.",
+	);
+	await expect(page.getByTestId("room-summary")).toContainText(
 		"Positive results: 4 dots. 2 sick (red). 2 healthy (orange).",
 	);
 	await expect(page.getByTestId("followed-person")).toContainText(
-		"50.0% of dots are sick",
+		"33.4% are sick. The picture is rounded to whole dots, so its share is 50.0%.",
 	);
 	await expect(page.getByTestId("followed-person")).toContainText(
 		"one dot picked from the room",
 	);
 	await expect(page.getByTestId("followed-person")).toContainText(
 		"Is this dot sick?",
+	);
+	// A rare illness: the caption's 1.9%, not the 2.3% of the dots alone.
+	await page.reload();
+	await page.getByRole("button", { name: "Follow one person" }).click();
+	await page.getByRole("slider", { name: /Base Rate/ }).press("Home");
+	await expect(
+		page.locator("strong").filter({ hasText: /^1\.9%$/ }),
+	).toBeVisible();
+	await expect(page.getByTestId("followed-person")).toContainText(
+		"1.9% are sick. The picture is rounded to whole dots, so its share is 2.3%.",
 	);
 });
 

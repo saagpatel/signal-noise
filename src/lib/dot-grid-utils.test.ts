@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import theTest from "@/chapters/the-test";
 import {
 	classifyDot,
 	computeGridLayout,
 	computePositions,
+	dotsNote,
+	scaleCounts,
+	shareNote,
 	type DotCounts,
 } from "./dot-grid-utils";
 
@@ -129,5 +133,58 @@ describe("computePositions", () => {
 		const positions = computePositions(layout, 10000);
 		expect(positions[0]).toBeLessThan(10);
 		expect(positions[1]).toBeLessThan(10);
+	});
+});
+
+describe("the share told beside the room", () => {
+	const room = (
+		baseRate: number,
+		sensitivity: number,
+		specificity: number,
+		total: number,
+	) => {
+		const model = theTest.compute({ baseRate, sensitivity, specificity });
+		const counts = scaleCounts(model.derived as unknown as DotCounts, total);
+		const text = shareNote(
+			model.derived.ppv,
+			counts,
+			total === 10_000 ? "people" : "dots",
+		);
+		return { counts, text, caption: theTest.annotation(model) };
+	};
+
+	it("gives the caption's share on a phone and says the dots are rounded", () => {
+		const { counts, text, caption } = room(0.1, 95, 95, 2_500);
+		expect([counts.truePositives, counts.falsePositives]).toEqual([3, 125]);
+		expect(caption).toContain("**1.9%**");
+		expect(text).toBe(
+			"Of all positive results, 1.9% are sick. The picture is rounded to whole dots, so its share is 2.3%.",
+		);
+	});
+
+	it("starts with the caption's share at every base rate, on both sizes", () => {
+		for (const total of [2_500, 10_000]) {
+			for (let i = 1; i <= 100; i++) {
+				const { text, caption } = room(i / 10, 95, 95, total);
+				const share = /only \*\*([\d.]+%)\*\*/.exec(caption)?.[1];
+				expect(share).toBeDefined();
+				expect(text.startsWith(`Of all positive results, ${share} are`)).toBe(
+					true,
+				);
+			}
+		}
+	});
+
+	it("says nothing about rounding when the picture shows the same share", () => {
+		expect(room(1, 95, 95, 10_000).text).toBe(
+			"Of all positive results, 16.1% are sick.",
+		);
+	});
+
+	it("says about how many people a dot stands for", () => {
+		expect(dotsNote(10_000, 2_500)).toBe(
+			"Each dot stands for about 4 people, rounded to whole dots.",
+		);
+		expect(dotsNote(10_000, 10_000)).toBe("");
 	});
 });

@@ -7,10 +7,12 @@ import {
 	cellCategories,
 	computeGridLayout,
 	computeStage,
+	dotsNote,
 	fitGrid,
 	pickWalker,
 	planWalk,
 	scaleCounts,
+	shareNote,
 	shuffledOrder,
 	walkerSquare,
 	type DotCounts,
@@ -517,8 +519,6 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 				? `This ${noun} is sick.`
 				: `This ${noun} is healthy. It was a false alarm.`
 			: "";
-	// The share of the dots drawn, which is who the followed person is picked from.
-	const sickShare = ((100 * counts.truePositives) / positives).toFixed(1);
 	let actionLabel = "Send the results";
 	if (still) actionLabel = phase === "before" ? "Show after" : "Show before";
 	else if (phase === "walking") actionLabel = "Walking";
@@ -574,8 +574,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 						{counts.truePositives} sick (red).{" "}
 						{counts.falsePositives.toLocaleString("en-US")} healthy (orange).{" "}
 						Sick {unit} that tested negative and stayed behind:{" "}
-						{counts.falseNegatives}.
-						{total !== 10_000 ? " Each dot stands for 4 people." : ""}
+						{counts.falseNegatives}. {dotsNote(d.population, total)}
 					</p>
 					{!canvasUnavailable && (
 						<div className="mt-3 flex flex-wrap items-center gap-2">
@@ -641,8 +640,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 							className="mt-2 font-mono text-[11px] leading-relaxed text-zinc-300"
 						>
 							The white dot with a ring is one {noun} picked from the room. The
-							test came back positive. In the room, {sickShare}% of {unit} are
-							sick.
+							test came back positive. {shareNote(d.ppv, counts, unit)}
 							{revealed ? "" : ` Is this ${noun} sick?`}
 						</p>
 					)}
