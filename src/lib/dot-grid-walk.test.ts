@@ -6,6 +6,7 @@ import {
 	computeGridLayout,
 	computeStage,
 	fitGrid,
+	pickWalker,
 	planWalk,
 	scaleCounts,
 	shuffledOrder,
@@ -128,12 +129,18 @@ describe("cellCategories", () => {
 
 describe("stage and walk", () => {
 	it("fits every walker into the second room", () => {
-		const room = computeStage(420, 260, true).room!;
+		const room = computeStage(420, 260, "crowd", true).room!;
 		for (const n of [1, 148, 590, 5_500]) {
 			const g = fitGrid(room, n);
 			expect(g.cols * g.rows).toBeGreaterThanOrEqual(n);
 			expect(g.cell * g.rows).toBeLessThanOrEqual(room.h + 0.001);
 		}
+	});
+
+	it("gives the whole stage to the second room when viewed alone", () => {
+		const stage = computeStage(420, 260, "room", true);
+		expect(stage.crowd).toBeNull();
+		expect(stage.room).toEqual({ x: 0, y: 0, w: 420, h: 260 });
 	});
 
 	it("starts at the origin, ends exactly on the target, and stays under four seconds", () => {
@@ -166,7 +173,7 @@ describe("stage and walk", () => {
 	it("keeps every square inside the picture, small in the crowd and full size in the room", () => {
 		const [width, height] = [420, 260];
 		const counts = scaleCounts(modelCounts(defaults), 10_000);
-		const stage = computeStage(width, height, true);
+		const stage = computeStage(width, height, "crowd", true);
 		const crowd = stage.crowd!;
 		const layout = computeGridLayout(crowd.w, crowd.h, 10_000);
 		const cats = cellCategories(counts, shuffledOrder(10_000, 7));
@@ -198,5 +205,30 @@ describe("stage and walk", () => {
 				if (t > plan.total) expect(side).toBeCloseTo(size.room, 5);
 			}
 		}
+	});
+});
+
+describe("pickWalker", () => {
+	it("names a different person each time, and everyone once in a full cycle", () => {
+		const c = scaleCounts(
+			modelCounts({ baseRate: 0.1, sensitivity: 50, specificity: 99.9 }),
+			10_000,
+		);
+		const room = c.truePositives + c.falsePositives;
+		expect(room).toBe(15);
+		for (const n of [2, 3, 15, 148, 590]) {
+			const seen = new Set<number>();
+			for (let pick = 0; pick < 3 * n; pick++) {
+				const now = pickWalker(n, pick);
+				expect(now).toBeGreaterThanOrEqual(0);
+				expect(now).toBeLessThan(n);
+				expect(now).not.toBe(pickWalker(n, pick + 1));
+				if (pick < n) seen.add(now);
+				expect(now).toBe(pickWalker(n, pick + n));
+			}
+			expect(seen.size).toBe(n);
+		}
+		expect(pickWalker(1, 7)).toBe(0);
+		expect(pickWalker(0, 3)).toBe(-1);
 	});
 });

@@ -94,7 +94,7 @@ export function EvidenceLine({
 					y1={y(0)}
 					x2={x(MAX)}
 					y2={y(MAX)}
-					stroke="#71717a"
+					stroke="#878791"
 					strokeWidth={2}
 				/>
 				<text

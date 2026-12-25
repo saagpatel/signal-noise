@@ -51,6 +51,7 @@ export function EquationOverlay({
 	return (
 		<div
 			ref={containerRef}
+			data-testid="equation"
 			className="rounded-lg border border-border bg-surface/50 p-6 text-center"
 			dangerouslySetInnerHTML={{ __html: html }}
 		/>

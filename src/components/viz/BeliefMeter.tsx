@@ -30,7 +30,7 @@ export function BeliefMeter({ model, className, compact }: BeliefMeterProps) {
 		<div className={className}>
 			<div
 				className={`relative w-full overflow-hidden rounded-lg bg-zinc-900 ${compact ? "h-8" : "h-12"}`}
-				aria-label="Belief meter visualization"
+				aria-label={`Belief meter. Prior ${priorPct}%. Posterior ${posteriorPct}%.`}
 				role="img"
 			>
 				{/* Ghost bar — prior */}
@@ -59,7 +59,7 @@ export function BeliefMeter({ model, className, compact }: BeliefMeterProps) {
 							Posterior: {posteriorPct}%
 						</span>
 					</div>
-					<span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+					<span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
 						log-odds: {logOddsDisplay}
 					</span>
 				</div>

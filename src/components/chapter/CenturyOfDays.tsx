@@ -163,9 +163,9 @@ export function CenturyOfDays() {
 						day in the middle of a wild stretch stops standing out, and a
 						smaller one after a calm stretch starts to. Still, {left} is far
 						above the {formatCount(MARKET.rescaled.expected[FIVE])} you would
-						expect if the swing held steady. The counts do not say where the
-						rest comes from. The swing may have jumped before 21 days could show
-						it.
+						expect from a bell curve whose swing never changed. The counts do
+						not say where the rest comes from. The swing may have jumped before
+						21 days could show it.
 					</p>
 					<p className="mt-4 font-serif text-base font-light leading-relaxed text-zinc-400">
 						Some of these days have names. The Dow moves below are not the

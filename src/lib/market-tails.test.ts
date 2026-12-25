@@ -146,6 +146,17 @@ with tempfile.TemporaryDirectory() as home:
         load(Path(home), True)
         print("accepted")
     except zipfile.BadZipFile:
+        for col in (1, 4):
+            for bad in ("-99.99", "-999", "nan", "NaN", "inf", "-inf"):
+                gap = io.BytesIO()
+                with zipfile.ZipFile(gap, "w") as z:
+                    z.writestr("a.csv", "".join("200001%02d,%s,0,0,%s\\n" % (d, bad if d == 9 and col == 1 else 1, bad if d == 9 and col == 4 else 0.1) for d in range(1, 31)))
+                load.__globals__["urllib"].request.urlopen = lambda *a, **k: io.BytesIO(gap.getvalue())
+                try:
+                    load(Path(home), True)
+                    print("took", col, bad)
+                except ValueError:
+                    pass
         print("refused", old.read_bytes() == before, len(load(Path(home), False)), len(list(Path(home).iterdir())))`,
 			],
 			{ encoding: "utf8" },

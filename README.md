@@ -50,16 +50,15 @@ pnpm exec playwright install chromium
 pnpm exec playwright test --config playwright.local.config.ts
 ```
 
-That config starts a loopback-only dev server and uses the local URL; keep port
-3000 free. To inspect test discovery without starting a server or browser, use
+That config builds the static export, serves `out/` on a loopback-only port and
+uses the local URL; keep port 3000 free. To inspect test discovery without starting a server or browser, use
 `pnpm exec playwright test --config playwright.local.config.ts --list`.
 The default `playwright.config.ts` targets the deployed Vercel site, so a bare
 Playwright invocation is a **deployed-site** check requiring that separate scope.
-The smoke specs load the landing page and two chapter URLs. The canvas specs
-check that the dot grid and waterfall redraw after keyboard slider changes.
-Equation toggles, navigation links and responsive layout still need browser
-checks. Local source checks are separate from deployed behavior and human
-comprehension.
+The specs load the landing page and all seven chapters, finish the essay with
+the keyboard alone, run axe on every page, and check the dot grid, the shared
+slider and the market counts. Responsive layout still needs a look in a browser.
+Local source checks are separate from deployed behavior and human comprehension.
 
 ## Tech Stack
 
