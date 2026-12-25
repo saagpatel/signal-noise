@@ -64,6 +64,7 @@ describe("market tail counts", () => {
 
 	it("formats counts for readers", () => {
 		expect(formatCount(450)).toBe("450");
+		expect(formatCount(7)).toBe("7");
 		expect(formatCount(0.0151123)).toBe("0.015");
 		expect(formatCount(1.81029)).toBe("1.8");
 		expect(formatCount(3.3e-11)).toBe("under 0.001");

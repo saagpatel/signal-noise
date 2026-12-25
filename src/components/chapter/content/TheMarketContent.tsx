@@ -1,5 +1,6 @@
 "use client";
 
+import { CenturyOfDays } from "@/components/chapter/CenturyOfDays";
 import { NarrativeBlock } from "@/components/chapter/NarrativeBlock";
 
 export default function TheMarketContent() {
@@ -60,6 +61,11 @@ export default function TheMarketContent() {
 					month. The displayed expected count scales with the selected number of
 					trading days.
 				</p>
+			</NarrativeBlock>
+
+			{/* Section 3b: A century of real days */}
+			<NarrativeBlock>
+				<CenturyOfDays />
 			</NarrativeBlock>
 
 			{/* Section 4: The Equation */}

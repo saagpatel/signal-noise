@@ -35,6 +35,7 @@ export function bucketOf(count: number): number {
 /** A count the way a reader wants it: whole days when large, short decimals when small. */
 export function formatCount(n: number): string {
 	if (n < 0.001) return "under 0.001";
+	if (Number.isInteger(n)) return n.toLocaleString("en-US");
 	if (n >= 10) return Math.round(n).toLocaleString("en-US");
 	if (n >= 1) return n.toFixed(1);
 	return Number(n.toPrecision(2)).toString();
