@@ -65,9 +65,10 @@ export default function TheSignalContent() {
 				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
 					Try dragging the{" "}
 					<strong className="text-white">Signal Strength</strong> slider. This
-					controls how far the real signal rises above the noise floor. At 0,
-					there is no signal at all &mdash; every green cell would be a mistake.
-					At 3.0, the signal is unmistakable.
+					controls how far the real signal rises above the noise floor. At 0, a
+					real signal looks exactly like noise. A flag then tells you nothing:
+					one flagged bin in ten is real, the same as before you looked. At 3.0,
+					the signal is unmistakable.
 				</p>
 				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
 					Now try <strong className="text-white">Noise Level</strong>. More

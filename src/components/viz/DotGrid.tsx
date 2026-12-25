@@ -11,7 +11,7 @@ import {
 	planWalk,
 	scaleCounts,
 	shuffledOrder,
-	walkerAt,
+	walkerSquare,
 	type DotCounts,
 	type FitGrid,
 	type GridLayout,
@@ -36,6 +36,8 @@ type Phase = "before" | "walking" | "after";
 const CROWD_SEED = 20_261_224;
 const ROOM_SEED = 1_926;
 const WALK_SEED = 7;
+/** Share of the picture that must be visible before the walk plays itself. */
+const ON_SCREEN = 0.6;
 
 interface Scene {
 	total: number;
@@ -124,7 +126,8 @@ function drawStill(ctx: CanvasRenderingContext2D, scene: Scene, phase: Phase) {
 	}
 	if (stage.crowd) {
 		for (let c = 0; c < 4; c++) {
-			if (phase !== "before" && (c === 0 || c === 2)) continue;
+			// The positives leave the crowd only when there is a room to go to.
+			if (phase !== "before" && scene.room && (c === 0 || c === 2)) continue;
 			const ids: number[] = [];
 			for (let i = 0; i < total; i++) {
 				if (cats[i] === c) ids.push(i);
@@ -151,15 +154,24 @@ function drawWalkers(
 	scene: Scene,
 	plan: WalkPlan,
 	t: number,
+	width: number,
+	height: number,
 ) {
 	if (!scene.room) return;
-	const out = [0, 0];
-	const at = (k: number): [number, number] => {
-		walkerAt(plan, k, t, out);
-		return [out[0], out[1]];
+	const out = [0, 0, 0];
+	const size = {
+		crowd: crowdDot(scene),
+		room: scene.room.dot,
+		width,
+		height,
 	};
 	for (const c of [0, 2]) {
-		fillDots(ctx, COLORS[c], walkersOf(scene, c), at, scene.room.dot);
+		ctx.fillStyle = COLORS[c];
+		for (const k of walkersOf(scene, c)) {
+			walkerSquare(plan, k, t, size, out);
+			const [x, y, side] = out;
+			ctx.fillRect(x - side / 2, y - side / 2, side, side);
+		}
 	}
 }
 
@@ -185,6 +197,9 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		null,
 	);
 	const [canvasUnavailable, setCanvasUnavailable] = useState(false);
+	const [walkUnavailable, setWalkUnavailable] = useState(false);
+	// Without motion the picture only switches between before and after.
+	const still = reduced || walkUnavailable;
 
 	const withRoom = !compact;
 	const sceneRef = useRef<Scene | null>(null);
@@ -248,12 +263,14 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		sceneRef.current = scene;
 	}, [scene]);
 
-	// New numbers, a new view or a resize cut a walk short: it settles at once.
-	const sig = `${total}|${counts.truePositives}|${counts.falsePositives}|${counts.falseNegatives}|${width}x${height}`;
-	const settled: Phase = reduced ? "after" : "before";
+	// Any slider move, a resize or a switch to reduced motion ends a walk for
+	// good, even when the rounded counts stay the same or come back.
+	const sig = `${total}|${JSON.stringify(model.params)}|${width}x${height}`;
+	const settled: Phase = still && withRoom ? "after" : "before";
 	let phase: Phase = chosen ? chosen.phase : settled;
-	if (phase === "walking" && (chosen?.sig !== sig || !scene?.room)) {
+	if (phase === "walking" && (chosen?.sig !== sig || !scene?.room || still)) {
 		phase = "after";
+		setChosen({ phase: "after", sig: "" });
 	}
 
 	useEffect(() => {
@@ -283,7 +300,10 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		const live = sceneRef.current;
 		if (!canvas || !scene || canvasUnavailable) return;
 		const ctx = setupCanvas(canvas, width, height, dpr);
-		if (!ctx) return;
+		if (!ctx) {
+			setWalkUnavailable(true);
+			return;
+		}
 		if (phase !== "walking" || !live?.stage.crowd || !live.room) return;
 		const crowd = live.stage.crowd;
 		const n = live.walkerCells.length;
@@ -311,7 +331,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 			const frame = sceneRef.current;
 			if (!frame) return;
 			ctx.clearRect(0, 0, width, height);
-			drawWalkers(ctx, frame, plan, t);
+			drawWalkers(ctx, frame, plan, t, width, height);
 			if (t >= plan.total) {
 				setChosen({ phase: "after", sig: "" });
 				return;
@@ -327,35 +347,41 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 	// Results arrive the first time most of the picture is on screen.
 	useEffect(() => {
 		const el = containerRef.current;
-		if (!el || compact || reduced || autoplayed.current) return;
+		if (!el || compact || still || autoplayed.current) return;
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		const cancel = () => {
+			if (timer) clearTimeout(timer);
+			timer = undefined;
+		};
 		const io = new IntersectionObserver(
-			([entry]) => {
-				if (!entry.isIntersecting || autoplayed.current) return;
-				autoplayed.current = true;
+			(entries) => {
+				const seen = entries[entries.length - 1].intersectionRatio;
+				if (seen < ON_SCREEN) return cancel();
+				if (timer || autoplayed.current) return;
 				timer = setTimeout(() => {
+					autoplayed.current = true;
 					if (phaseRef.current === "before") startWalk();
 				}, 900);
 			},
-			{ threshold: 0.6 },
+			{ threshold: [0, ON_SCREEN] },
 		);
 		io.observe(el);
 		return () => {
 			io.disconnect();
-			if (timer) clearTimeout(timer);
+			cancel();
 		};
-	}, [compact, reduced, startWalk]);
+	}, [compact, still, startWalk]);
 
 	const unit = total === 10_000 ? "people" : "dots";
 	const positives = counts.truePositives + counts.falsePositives;
 	const label = `Dot grid of ${total.toLocaleString("en-US")} ${unit}. ${counts.truePositives} sick and positive, ${counts.falsePositives} healthy and positive, ${counts.falseNegatives} sick and negative, ${counts.trueNegatives.toLocaleString("en-US")} healthy and negative.`;
 	let actionLabel = "Send the results";
-	if (reduced) actionLabel = phase === "before" ? "Show after" : "Show before";
+	if (still) actionLabel = phase === "before" ? "Show after" : "Show before";
 	else if (phase === "walking") actionLabel = "Walking";
 	else if (phase === "after") actionLabel = "Replay the walk";
 
 	const onAction = () => {
-		if (reduced) {
+		if (still) {
 			setChosen({ phase: phase === "before" ? "after" : "before", sig: "" });
 		} else if (phase !== "walking") {
 			startWalk();
@@ -400,7 +426,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 						Positive results: {positives.toLocaleString("en-US")} {unit}.{" "}
 						{counts.truePositives} sick (red).{" "}
 						{counts.falsePositives.toLocaleString("en-US")} healthy (orange).{" "}
-						Sick people who tested negative and stayed behind:{" "}
+						Sick {unit} that tested negative and stayed behind:{" "}
 						{counts.falseNegatives}.
 						{total !== 10_000 ? " Each dot stands for 4 people." : ""}
 					</p>
