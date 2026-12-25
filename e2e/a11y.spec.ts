@@ -30,6 +30,7 @@ test("axe still passes with the equation, guess and follow controls open", async
 	for (const path of pages.slice(1)) {
 		await page.goto(path);
 		await page.getByRole("switch", { name: "Show Equation" }).click();
+		await expect(page.locator('[data-testid="equation"] .katex')).toBeVisible();
 		if (path.includes("the-test")) {
 			await page.getByRole("button", { name: "Follow one person" }).click();
 			await page.getByRole("button", { name: "Show the answer" }).click();

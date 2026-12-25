@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chapters as configs, chapterSlugs } from "../src/chapters";
 
 const chapters = [
 	["the-test", "The Test"],
@@ -34,6 +35,10 @@ async function tabUntil(page: Page, match: (f: Focused) => boolean) {
 	throw new Error("Tab never reached the control");
 }
 
+test("the chapters walked here are the chapters the site has", () => {
+	expect(chapters.map(([slug]) => slug)).toEqual(chapterSlugs);
+});
+
 test("all seven chapters can be completed with the keyboard", async ({
 	page,
 }) => {
@@ -47,11 +52,11 @@ test("all seven chapters can be completed with the keyboard", async ({
 
 		// Every slider: reachable by Tab, moved by arrows, Home and End.
 		await expect(page.getByRole("slider").first()).toBeVisible();
-		const expected = await page
-			.getByRole("slider")
-			.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+		// The sliders a chapter promises, from its configuration, not the page.
+		const expected = configs[slug].sliders.map((s) => s.label);
 		expect(expected.length).toBeGreaterThan(0);
 		expect(new Set(expected).size).toBe(expected.length);
+		await expect(page.getByRole("slider")).toHaveCount(expected.length);
 		const reached: string[] = [];
 		while (reached.length < expected.length) {
 			const { name } = await tabUntil(page, (f) => f.role === "slider");
@@ -104,7 +109,14 @@ test("all seven chapters can be completed with the keyboard", async ({
 			await expect(person).not.toHaveAttribute("data-walker", first ?? "");
 			await tabUntil(page, (f) => f.name === "Show the answer");
 			await page.keyboard.press("Space");
-			await expect(person).toContainText(/This person is (sick|healthy)/);
+			// The answer lands in a status region, and focus stays on the button.
+			await expect(page.getByTestId("follow-answer")).toHaveText(
+				/This person is (sick|healthy)/,
+			);
+			await expect(page.getByTestId("follow-answer")).toHaveAttribute(
+				"role",
+				"status",
+			);
 			await expect(person).not.toContainText("Is this person sick?");
 			await expect(page.locator(":focus")).toHaveText("Hide the answer");
 		}
@@ -126,10 +138,12 @@ test("all seven chapters can be completed with the keyboard", async ({
 		await expect(
 			page.getByRole("switch", { name: "Hide Equation" }),
 		).toBeVisible();
+		await expect(page.locator('[data-testid="equation"] .katex')).toBeVisible();
 		await page.keyboard.press("Enter");
 		await expect(
 			page.getByRole("switch", { name: "Show Equation" }),
 		).toBeVisible();
+		await expect(page.getByTestId("equation")).toHaveCount(0);
 
 		// On to the next chapter by link.
 		if (i < chapters.length - 1) {
