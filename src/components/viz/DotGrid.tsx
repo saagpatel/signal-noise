@@ -197,6 +197,9 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		null,
 	);
 	const [canvasUnavailable, setCanvasUnavailable] = useState(false);
+	const [walkUnavailable, setWalkUnavailable] = useState(false);
+	// Without motion the picture only switches between before and after.
+	const still = reduced || walkUnavailable;
 
 	const withRoom = !compact;
 	const sceneRef = useRef<Scene | null>(null);
@@ -263,9 +266,9 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 	// Any slider move, a resize or a switch to reduced motion ends a walk for
 	// good, even when the rounded counts stay the same or come back.
 	const sig = `${total}|${JSON.stringify(model.params)}|${width}x${height}`;
-	const settled: Phase = reduced && withRoom ? "after" : "before";
+	const settled: Phase = still && withRoom ? "after" : "before";
 	let phase: Phase = chosen ? chosen.phase : settled;
-	if (phase === "walking" && (chosen?.sig !== sig || !scene?.room || reduced)) {
+	if (phase === "walking" && (chosen?.sig !== sig || !scene?.room || still)) {
 		phase = "after";
 		setChosen({ phase: "after", sig: "" });
 	}
@@ -297,7 +300,10 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		const live = sceneRef.current;
 		if (!canvas || !scene || canvasUnavailable) return;
 		const ctx = setupCanvas(canvas, width, height, dpr);
-		if (!ctx) return;
+		if (!ctx) {
+			setWalkUnavailable(true);
+			return;
+		}
 		if (phase !== "walking" || !live?.stage.crowd || !live.room) return;
 		const crowd = live.stage.crowd;
 		const n = live.walkerCells.length;
@@ -341,7 +347,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 	// Results arrive the first time most of the picture is on screen.
 	useEffect(() => {
 		const el = containerRef.current;
-		if (!el || compact || reduced || autoplayed.current) return;
+		if (!el || compact || still || autoplayed.current) return;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const cancel = () => {
 			if (timer) clearTimeout(timer);
@@ -364,18 +370,18 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 			io.disconnect();
 			cancel();
 		};
-	}, [compact, reduced, startWalk]);
+	}, [compact, still, startWalk]);
 
 	const unit = total === 10_000 ? "people" : "dots";
 	const positives = counts.truePositives + counts.falsePositives;
 	const label = `Dot grid of ${total.toLocaleString("en-US")} ${unit}. ${counts.truePositives} sick and positive, ${counts.falsePositives} healthy and positive, ${counts.falseNegatives} sick and negative, ${counts.trueNegatives.toLocaleString("en-US")} healthy and negative.`;
 	let actionLabel = "Send the results";
-	if (reduced) actionLabel = phase === "before" ? "Show after" : "Show before";
+	if (still) actionLabel = phase === "before" ? "Show after" : "Show before";
 	else if (phase === "walking") actionLabel = "Walking";
 	else if (phase === "after") actionLabel = "Replay the walk";
 
 	const onAction = () => {
-		if (reduced) {
+		if (still) {
 			setChosen({ phase: phase === "before" ? "after" : "before", sig: "" });
 		} else if (phase !== "walking") {
 			startWalk();

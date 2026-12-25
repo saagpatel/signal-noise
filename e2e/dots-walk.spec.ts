@@ -1,13 +1,47 @@
 import { expect, test, type Locator } from "@playwright/test";
 
+/** Where a layer has red or orange dots, and where it has gray ones. */
+const painted = (stage: Locator, layer: "still" | "walk") =>
+	stage.locator(`canvas[data-layer="${layer}"]`).evaluate((el) => {
+		const canvas = el as HTMLCanvasElement;
+		const { data } = canvas
+			.getContext("2d")!
+			.getImageData(0, 0, canvas.width, canvas.height);
+		const seen = { red: 0, orange: 0, firstResult: Infinity, lastGray: -1 };
+		for (let i = 0; i < data.length; i += 4) {
+			const x = (i / 4) % canvas.width;
+			const red = data[i] === 239 && data[i + 1] === 68;
+			const orange = data[i] === 249 && data[i + 1] === 115;
+			if (red) seen.red++;
+			if (orange) seen.orange++;
+			if (red || orange) seen.firstResult = Math.min(seen.firstResult, x);
+			if (data[i] === 63 && data[i + 1] === 63)
+				seen.lastGray = Math.max(seen.lastGray, x);
+		}
+		return seen;
+	});
+
 test("the crowd walks and the second room shows the model's counts", async ({
 	page,
 }) => {
 	await page.goto("/chapter/the-test/");
 	const stage = page.getByRole("img", { name: /^Dot grid of/ });
+	await expect(stage).toHaveAttribute("data-phase", "walking", {
+		timeout: 15_000,
+	});
+	await expect
+		.poll(async () => (await painted(stage, "walk")).red, { intervals: [50] })
+		.toBeGreaterThan(0);
+	expect((await painted(stage, "walk")).orange).toBeGreaterThan(0);
 	await expect(stage).toHaveAttribute("data-phase", "after", {
 		timeout: 15_000,
 	});
+	const settled = await painted(stage, "still");
+	expect(settled.red).toBeGreaterThan(0);
+	expect(settled.orange).toBeGreaterThan(0);
+	expect(settled.firstResult).toBeGreaterThan(settled.lastGray);
+	const walkers = await painted(stage, "walk");
+	expect(walkers.red + walkers.orange).toBe(0);
 	const summary = page.getByTestId("room-summary");
 	await expect(summary).toContainText("590 people");
 	await expect(summary).toContainText("95 sick (red)");
@@ -37,21 +71,6 @@ test("phones draw 2,500 dots with scaled counts", async ({ page }) => {
 	await expect(summary).toContainText("Sick dots that tested negative");
 });
 
-/** Colors painted on a picture's still layer. */
-const painted = (stage: Locator) =>
-	stage.locator('canvas[data-layer="still"]').evaluate((el) => {
-		const canvas = el as HTMLCanvasElement;
-		const { data } = canvas
-			.getContext("2d")!
-			.getImageData(0, 0, canvas.width, canvas.height);
-		const seen = { red: 0, orange: 0 };
-		for (let i = 0; i < data.length; i += 4) {
-			if (data[i] === 239 && data[i + 1] === 68) seen.red++;
-			if (data[i] === 249 && data[i + 1] === 115) seen.orange++;
-		}
-		return seen;
-	});
-
 test("the small picture in the last chapter keeps its red and orange dots with reduced motion", async ({
 	page,
 }) => {
@@ -59,8 +78,10 @@ test("the small picture in the last chapter keeps its red and orange dots with r
 	await page.goto("/chapter/the-convergence/");
 	const stage = page.getByRole("img", { name: /^Dot grid of/ });
 	await expect(stage).toHaveAttribute("data-phase", "before");
-	await expect.poll(async () => (await painted(stage)).red).toBeGreaterThan(0);
-	expect((await painted(stage)).orange).toBeGreaterThan(0);
+	await expect
+		.poll(async () => (await painted(stage, "still")).red)
+		.toBeGreaterThan(0);
+	expect((await painted(stage, "still")).orange).toBeGreaterThan(0);
 });
 
 test("a slider move ends the walk for good, even when the counts stay the same", async ({
@@ -91,4 +112,26 @@ test("turning on reduced motion during the walk settles it", async ({
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await expect(stage).toHaveAttribute("data-phase", "after", { timeout: 400 });
 	await expect(page.getByRole("button", { name: "Show before" })).toBeEnabled();
+});
+
+test("without a canvas for the walkers the picture still switches both ways", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		const real = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (
+			this: HTMLCanvasElement,
+			...args: unknown[]
+		) {
+			if (this.dataset.layer === "walk") return null;
+			return Reflect.apply(real, this, args);
+		} as typeof real;
+	});
+	await page.goto("/chapter/the-test/");
+	const stage = page.getByRole("img", { name: /^Dot grid of/ });
+	await expect(stage).toHaveAttribute("data-phase", "after");
+	expect((await painted(stage, "still")).red).toBeGreaterThan(0);
+	await page.getByRole("button", { name: "Show before" }).click();
+	await expect(stage).toHaveAttribute("data-phase", "before");
+	await expect(page.getByRole("button", { name: "Show after" })).toBeEnabled();
 });

@@ -61,35 +61,25 @@ export function computePositions(
 }
 
 /**
- * Scale the four counts to any dot total. Largest-remainder rounding keeps the
- * four parts summing to exactly `total`. Ties go to the earlier category.
+ * Scale the four counts to any dot total. The sick group is rounded once, from
+ * how common the illness is. Results are then rounded inside each group, so a
+ * better test can never change how many dots are sick.
  */
 export function scaleCounts(counts: DotCounts, total: number): DotCounts {
-	const parts = [
-		counts.truePositives,
-		counts.falseNegatives,
-		counts.falsePositives,
-		counts.trueNegatives,
-	];
-	const population = parts.reduce((a, b) => a + b, 0);
-	if (population === total) return { ...counts, population: total };
-	const base = parts.map((p) => Math.floor((p * total) / population));
-	const rest = parts.map((p) => (p * total) % population);
-	let left = total - base.reduce((a, b) => a + b, 0);
-	const order = parts
-		.map((_, i) => i)
-		.sort((a, b) => rest[b] - rest[a] || a - b);
-	for (const i of order) {
-		if (left <= 0) break;
-		base[i] += 1;
-		left -= 1;
-	}
+	if (counts.population === total) return { ...counts };
+	const healthyPeople = counts.population - counts.sick;
+	const share = (part: number, whole: number, dots: number) =>
+		whole > 0 ? Math.round((part * dots) / whole) : 0;
+	const sick = share(counts.sick, counts.population, total);
+	const healthy = total - sick;
+	const truePositives = share(counts.truePositives, counts.sick, sick);
+	const falsePositives = share(counts.falsePositives, healthyPeople, healthy);
 	return {
-		truePositives: base[0],
-		falseNegatives: base[1],
-		falsePositives: base[2],
-		trueNegatives: base[3],
-		sick: base[0] + base[1],
+		truePositives,
+		falseNegatives: sick - truePositives,
+		falsePositives,
+		trueNegatives: healthy - falsePositives,
+		sick,
 		population: total,
 	};
 }

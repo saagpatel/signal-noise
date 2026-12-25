@@ -52,6 +52,33 @@ describe("scaleCounts", () => {
 		expect(c.truePositives + c.falsePositives).toBe(148);
 	});
 
+	it("never lets the test change who is sick, and a better test never looks worse", () => {
+		const at = (specificity: number) =>
+			scaleCounts(
+				modelCounts({ baseRate: 0.3, sensitivity: 95, specificity }),
+				2_500,
+			);
+		const [worse, better] = [at(95.1), at(95.2)];
+		expect(better.sick).toBe(worse.sick);
+		expect(better.truePositives).toBe(worse.truePositives);
+		expect(better.falsePositives).toBeLessThan(worse.falsePositives);
+		for (const baseRate of [0.1, 0.3, 1, 7.7, 20]) {
+			let last = { sick: -1, truePositives: 0, falsePositives: Infinity };
+			for (let step = 500; step <= 999; step++) {
+				const c = scaleCounts(
+					modelCounts({ baseRate, sensitivity: 95, specificity: step / 10 }),
+					2_500,
+				);
+				if (last.sick >= 0) {
+					expect(c.sick).toBe(last.sick);
+					expect(c.truePositives).toBe(last.truePositives);
+				}
+				expect(c.falsePositives).toBeLessThanOrEqual(last.falsePositives);
+				last = c;
+			}
+		}
+	});
+
 	it("always sums to the dot count, for every slider position and total", () => {
 		for (const total of [100, 999, 2_500, 10_000]) {
 			for (let br = 0.1; br <= 10; br += 0.7) {
