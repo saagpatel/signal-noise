@@ -84,6 +84,30 @@ export function scaleCounts(counts: DotCounts, total: number): DotCounts {
 	};
 }
 
+/** What one dot stands for, or nothing when every person has a dot. */
+export function dotsNote(population: number, total: number): string {
+	if (population === total) return "";
+	return `Each dot stands for about ${Math.round(population / total)} people, rounded to whole dots.`;
+}
+
+/**
+ * The model's exact share of sick people among the positive results. When the
+ * whole dots or people drawn show another share, the text says so.
+ */
+export function shareNote(
+	exact: number,
+	drawn: DotCounts,
+	unit: "people" | "dots",
+): string {
+	const percent = (share: number) => `${(100 * share).toFixed(1)}%`;
+	const text = `Of all positive results, ${percent(exact)} are sick.`;
+	const positives = drawn.truePositives + drawn.falsePositives;
+	if (positives === 0) return text;
+	const shown = percent(drawn.truePositives / positives);
+	if (shown === percent(exact)) return text;
+	return `${text} The picture is rounded to whole ${unit}, so its share is ${shown}.`;
+}
+
 export function mulberry32(seed: number): () => number {
 	let a = seed >>> 0;
 	return () => {

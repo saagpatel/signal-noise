@@ -1,20 +1,46 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { chapters, chapterSlugs } from "../src/chapters";
+
+// One sentence of each chapter's own prose, so an empty or wrong page fails.
+const prose: Record<string, string> = {
+	"the-test": "You are a doctor.",
+	"the-signal": "You are a SETI analyst.",
+	"the-forecast": "You are a data journalist.",
+	"the-update": "How much should that move your belief?",
+	"the-market": "A stock in your portfolio jumped 3% today.",
+	"the-evidence": "Your gut says guilty.",
+	"the-convergence": "Start with a belief.",
+};
 
 const pages = [
-	"/",
-	"/chapter/the-test/",
-	"/chapter/the-signal/",
-	"/chapter/the-forecast/",
-	"/chapter/the-update/",
-	"/chapter/the-market/",
-	"/chapter/the-evidence/",
-	"/chapter/the-convergence/",
+	{
+		path: "/",
+		heading: "Signal & Noise",
+		sentence:
+			"Seven chapters on the math hiding inside every decision you make.",
+	},
+	...chapterSlugs.map((slug) => ({
+		path: `/chapter/${slug}/`,
+		heading: chapters[slug].title,
+		sentence: prose[slug],
+	})),
 ];
 
-for (const path of pages) {
-	test(`axe finds no violations on ${path}`, async ({ page }) => {
-		await page.goto(path);
+/** Opens a page and makes sure it is the real one, not an error page. */
+async function open(page: Page, wanted: (typeof pages)[number]) {
+	expect(wanted.sentence, `a sentence for ${wanted.path}`).toBeTruthy();
+	const response = await page.goto(wanted.path);
+	expect(response?.status(), wanted.path).toBe(200);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+		wanted.heading,
+	);
+	await expect(page.getByText(wanted.sentence)).toBeVisible();
+}
+
+for (const wanted of pages) {
+	test(`axe finds no violations on ${wanted.path}`, async ({ page }) => {
+		await open(page, wanted);
 		await page.waitForLoadState("networkidle");
 		const results = await new AxeBuilder({ page }).analyze();
 		const found = results.violations.map(
@@ -27,8 +53,9 @@ for (const path of pages) {
 test("axe still passes with the equation, guess and follow controls open", async ({
 	page,
 }) => {
-	for (const path of pages.slice(1)) {
-		await page.goto(path);
+	for (const wanted of pages.slice(1)) {
+		const { path } = wanted;
+		await open(page, wanted);
 		await page.getByRole("switch", { name: "Show Equation" }).click();
 		await expect(page.locator('[data-testid="equation"] .katex')).toBeVisible();
 		if (path.includes("the-test")) {

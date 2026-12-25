@@ -20,6 +20,7 @@ Signal & Noise is an interactive essay teaching Bayesian reasoning and probabili
 
 - Node.js 24 (24.21.0 or later; `.node-version` names the 24 line)
 - pnpm 11.28.5, matching `packageManager` in `package.json`
+- Python 3 as `python3`, which `pnpm test` uses to check the market counting script
 - Make for `make check`, and network access for the build to fetch Google Fonts
 
 ### Source checks and local preview
@@ -75,7 +76,7 @@ Local source checks are separate from deployed behavior and human comprehension.
 
 ### Stack
 
-The project exports a static Next.js site using Node.js 24, pnpm 11, React, TypeScript, Tailwind CSS 4.3, and client-rendered KaTeX. The seven chapters use local hypothetical inputs and deterministic visualizations.
+The project exports a static Next.js site using Node.js 24, pnpm 11, React, TypeScript, Tailwind CSS 4.3, and client-rendered KaTeX. Six chapters use made-up inputs. The Market also shows counts of real daily returns from July 1926 to October 2026, stored in `src/data/market-tails.json`; `pnpm run data:market` recounts them from the source. All visualizations are deterministic.
 
 ### Known risks
 

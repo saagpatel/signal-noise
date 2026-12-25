@@ -66,6 +66,12 @@ describe("the-convergence config", () => {
 			expect(config.annotation(m)).toContain("**");
 		});
 
+		it("shows no evidence as 0.00, never as minus zero", () => {
+			const text = config.annotation(config.compute({ convergenceParam: 0 }));
+			expect(text).not.toContain("-0.00");
+			expect(text.match(/\*\*0\.00\*\* of evidence/g)).toHaveLength(4);
+		});
+
 		it("names all four models", () => {
 			const m = config.compute({ convergenceParam: 0.5 });
 			const text = config.annotation(m);
