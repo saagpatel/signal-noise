@@ -42,6 +42,11 @@ export default function TheTestContent() {
 					dots &mdash; the people who actually have the disease.
 				</p>
 				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
+					The crowd walks in when the results arrive. Everyone who tested
+					positive leaves the big room for a second one. Look at who is in that
+					room. Most of them are orange.
+				</p>
+				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
 					At a 0.1% base rate with a 95% accurate test, fewer than 2% of
 					positive results are true positives. The test is still 95% accurate.
 					But a positive result is almost meaningless.
