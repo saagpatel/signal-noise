@@ -30,3 +30,6 @@ next-env.d.ts
 # Playwright output
 test-results/
 playwright-report/
+
+# Market download folder: never committed, never served
+/.cache/

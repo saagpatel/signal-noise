@@ -1,0 +1,71 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+	bucketOf,
+	formatCount,
+	GUESS_BUCKETS,
+	MARKET,
+	removedShare,
+	tailRows,
+} from "./market-tails";
+
+// Two-tailed normal probabilities from published tables.
+const TABLE = [
+	{ k: 3, p: 0.0026998 },
+	{ k: 5, p: 5.733e-7 },
+	{ k: 8, p: 1.244e-15 },
+];
+
+describe("market tail counts", () => {
+	it("expected counts for the whole record match the normal tables", () => {
+		tailRows(false).forEach((row, i) => {
+			const want = MARKET.days * TABLE[i].p;
+			expect(Math.abs(row.expected - want) / want).toBeLessThan(0.001);
+		});
+	});
+
+	it("plain normal expectation for the rescaled days matches the tables too", () => {
+		MARKET.rescaled.expectedNormal.forEach((v, i) => {
+			const want = MARKET.rescaled.days * TABLE[i].p;
+			expect(Math.abs(v - want) / want).toBeLessThan(0.001);
+		});
+	});
+
+	it("rescaled expectation uses Student t with 20 degrees of freedom", () => {
+		// Published t table: P(|T| > 3) = 0.00707 for 20 degrees of freedom.
+		const p3 = MARKET.rescaled.expected[0] / MARKET.rescaled.days;
+		expect(p3).toBeCloseTo(0.00707, 4);
+	});
+
+	it("counts fall as the bar rises and rescaling removes some extremes", () => {
+		for (const set of [MARKET.whole, MARKET.rescaled]) {
+			expect(set.real[0]).toBeGreaterThan(set.real[1]);
+			expect(set.real[1]).toBeGreaterThan(set.real[2]);
+		}
+		expect(MARKET.rescaled.real[1]).toBeLessThan(MARKET.whole.real[1]);
+		expect(removedShare()).toBeGreaterThan(0);
+	});
+
+	it("keeps real days far above the bell curve beyond five deviations", () => {
+		const [, five] = tailRows(false);
+		expect(five.real / five.expected).toBeGreaterThan(1000);
+	});
+
+	it("ships only counts: no dated returns in the JSON", () => {
+		const raw = readFileSync("src/data/market-tails.json", "utf8");
+		expect(raw.length).toBeLessThan(2000);
+		expect(raw.match(/"\d{8}"/g)?.length).toBe(2); // first and last day only
+	});
+
+	it("puts the real five-deviation count in the top guess bucket", () => {
+		expect(bucketOf(MARKET.whole.real[1])).toBe(GUESS_BUCKETS.length - 1);
+		expect(bucketOf(0)).toBe(0);
+	});
+
+	it("formats counts for readers", () => {
+		expect(formatCount(450)).toBe("450");
+		expect(formatCount(0.0151123)).toBe("0.015");
+		expect(formatCount(1.81029)).toBe("1.8");
+		expect(formatCount(3.3e-11)).toBe("under 0.001");
+	});
+});
