@@ -72,6 +72,26 @@ test("axe still passes with the equation, guess and follow controls open", async
 	}
 });
 
+test("on a phone a long equation scrolls in its box, not the page", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	let long = 0;
+	for (const wanted of pages.slice(1)) {
+		await open(page, wanted);
+		await page.getByRole("switch", { name: "Show Equation" }).click();
+		const box = page.getByRole("region", { name: "Equation" });
+		await expect(box.locator(".katex")).toBeVisible();
+		const width = await page.evaluate(
+			() => document.documentElement.scrollWidth,
+		);
+		expect(width, wanted.path).toBeLessThanOrEqual(390);
+		if (await box.evaluate((el) => el.scrollWidth > el.clientWidth)) long++;
+	}
+	// Some formulas are wider than a phone, or this proves nothing.
+	expect(long).toBeGreaterThan(0);
+});
+
 test("axe fails and names the element when a slider label is removed", async ({
 	page,
 }) => {

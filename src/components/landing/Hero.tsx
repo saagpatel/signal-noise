@@ -17,7 +17,7 @@ export function Hero() {
 				className="mt-16 inline-flex items-center gap-2 font-mono text-sm uppercase tracking-widest text-muted transition-colors duration-200 hover:text-white"
 			>
 				Begin
-				<span className="animate-bounce" aria-hidden="true">
+				<span className="motion-safe:animate-bounce" aria-hidden="true">
 					↓
 				</span>
 			</a>
