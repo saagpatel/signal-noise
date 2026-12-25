@@ -33,6 +33,14 @@ interface WaterfallDisplayProps {
 	compact?: boolean;
 }
 
+/** The raw threshold is in the units of the signal. The noise sets the size of one deviation. */
+function waterfallLabel(model: ChapterModel): string {
+	const threshold = model.params.detectionThreshold ?? 2;
+	const noise = model.params.noiseStd ?? 1;
+	const rate = (v: number | undefined) => ((v ?? 0) * 100).toFixed(1);
+	return `Waterfall display. Threshold ${threshold.toFixed(1)} at noise level ${noise.toFixed(1)}, which is ${(threshold / noise).toFixed(1)} noise deviations. Detection rate ${rate(model.derived.detectionRate)}%, false alarm rate ${rate(model.derived.falseAlarmRate)}%.`;
+}
+
 export function WaterfallDisplay({
 	model,
 	className,
@@ -121,11 +129,7 @@ export function WaterfallDisplay({
 			<div
 				ref={containerRef}
 				className="aspect-2/1 w-full overflow-hidden rounded-lg bg-zinc-900"
-				aria-label={
-					canvasUnavailable
-						? undefined
-						: `Waterfall display. Threshold ${model.params.detectionThreshold ?? 2} deviations, detection rate ${((model.derived.detectionRate ?? 0) * 100).toFixed(1)}%, false alarm rate ${((model.derived.falseAlarmRate ?? 0) * 100).toFixed(1)}%.`
-				}
+				aria-label={canvasUnavailable ? undefined : waterfallLabel(model)}
 				role={canvasUnavailable ? "status" : "img"}
 			>
 				{canvasUnavailable ? (

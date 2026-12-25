@@ -56,3 +56,18 @@ test("axe fails and names the element when a slider label is removed", async ({
 	expect(hit).toBeDefined();
 	expect(hit?.nodes[0].target.join(" ")).toContain("aria-valuetext");
 });
+
+test("the waterfall's name counts the threshold in noise deviations", async ({
+	page,
+}) => {
+	await page.goto("/chapter/the-signal/");
+	const picture = page.getByRole("img", { name: /^Waterfall display/ });
+	await expect(picture).toHaveAccessibleName(
+		/Threshold 2\.0 at noise level 1\.0, which is 2\.0 noise deviations\./,
+	);
+	// Noise level 2.0 with threshold 2.0 puts the cutoff one deviation above zero.
+	await page.getByRole("slider", { name: "Noise Level" }).press("End");
+	await expect(picture).toHaveAccessibleName(
+		/Threshold 2\.0 at noise level 2\.0, which is 1\.0 noise deviations\. Detection rate [\d.]+%, false alarm rate 15\.9%\./,
+	);
+});
