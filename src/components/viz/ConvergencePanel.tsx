@@ -7,6 +7,7 @@ import theTest from "@/chapters/the-test";
 import theUpdate from "@/chapters/the-update";
 import { BeliefMeter } from "@/components/viz/BeliefMeter";
 import { DistributionCurve } from "@/components/viz/DistributionCurve";
+import { EvidenceLine } from "@/components/viz/EvidenceLine";
 import { DotGrid } from "@/components/viz/DotGrid";
 import { WaterfallDisplay } from "@/components/viz/WaterfallDisplay";
 import { mapConvergenceParam } from "@/lib/convergence-map";
@@ -29,6 +30,7 @@ export function ConvergencePanel({ model, className }: ConvergencePanelProps) {
 
 	return (
 		<div className={className}>
+			<EvidenceLine t={convergenceParam} className="mb-6" />
 			<div className="grid grid-cols-2 gap-4">
 				<div>
 					<span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted">

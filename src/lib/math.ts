@@ -88,3 +88,25 @@ export function fromLogOdds(lo: number): number {
 export function pValueTwoTailed(z: number): number {
 	return 2 * (1 - normalCDF(Math.abs(z), 0, 1));
 }
+
+/**
+ * Area under a Normal(mean, std) density between lo and hi, by Simpson's rule.
+ * It integrates the density directly and never calls the CDF, so it can check
+ * results that were built from the CDF.
+ */
+export function integrateNormal(
+	mean: number,
+	std: number,
+	lo: number,
+	hi: number,
+	steps = 2000,
+): number {
+	if (hi <= lo) return 0;
+	const n = steps % 2 === 0 ? steps : steps + 1;
+	const h = (hi - lo) / n;
+	let sum = normalPDF(lo, mean, std) + normalPDF(hi, mean, std);
+	for (let i = 1; i < n; i++) {
+		sum += normalPDF(lo + i * h, mean, std) * (i % 2 === 0 ? 2 : 4);
+	}
+	return (sum * h) / 3;
+}
