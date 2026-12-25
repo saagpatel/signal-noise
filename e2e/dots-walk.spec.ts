@@ -61,16 +61,25 @@ test("the second room can be viewed alone and one person followed", async ({
 	);
 	await page.getByRole("button", { name: "Follow one person" }).click();
 	await expect(page.getByTestId("followed-person")).toContainText("positive");
-	await page.getByRole("button", { name: "Show the answer" }).click();
 	const person = page.getByTestId("followed-person");
+	const walkers = page.getByRole("img", { name: /^Second room/ });
+	// Until the answer is shown, the one person is white: no red or orange.
+	const hidden = await painted(walkers, "walk");
+	expect(hidden.red + hidden.orange).toBe(0);
+	await page.getByRole("button", { name: "Show the answer" }).click();
 	await expect(person).toContainText(/This person is (sick|healthy)/);
+	// The dot takes its true colour, and the words say the same thing.
+	const shown = await painted(walkers, "walk");
+	const sick = /This person is sick/.test((await person.textContent()) ?? "");
+	expect(shown.red > 0).toBe(sick);
+	expect(shown.orange > 0).toBe(!sick);
 	// A slider move changes who tests positive, so the question is open again.
 	await page.getByRole("slider", { name: /Base Rate/ }).press("ArrowRight");
-	await expect(person).toContainText("Do they have it?");
+	await expect(person).toContainText("Is this person sick?");
 	// Moving it back asks again. The old answer does not return by itself.
 	await page.getByRole("slider", { name: /Base Rate/ }).press("ArrowLeft");
 	await expect(person).toContainText("16.1% of people are sick");
-	await expect(person).toContainText("Do they have it?");
+	await expect(person).toContainText("Is this person sick?");
 	await page.getByRole("button", { name: "Whole crowd" }).click();
 	await expect(page.getByRole("img", { name: /^Dot grid of/ })).toBeVisible();
 });
@@ -90,6 +99,12 @@ test("the share in the followed person's room is the share of the dots drawn", a
 	);
 	await expect(page.getByTestId("followed-person")).toContainText(
 		"50.0% of dots are sick",
+	);
+	await expect(page.getByTestId("followed-person")).toContainText(
+		"one dot picked from the room",
+	);
+	await expect(page.getByTestId("followed-person")).toContainText(
+		"Is this dot sick?",
 	);
 });
 

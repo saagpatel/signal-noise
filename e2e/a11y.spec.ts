@@ -71,3 +71,15 @@ test("the waterfall's name counts the threshold in noise deviations", async ({
 		/Threshold 2\.0 at noise level 2\.0, which is 1\.0 noise deviations\. Detection rate [\d.]+%, false alarm rate 15\.9%\./,
 	);
 });
+
+test("the market curve's name follows the daily move", async ({ page }) => {
+	await page.goto("/chapter/the-market/");
+	const curve = page.getByRole("img", {
+		name: /^Distribution of daily returns/,
+	});
+	await expect(curve).toHaveAccessibleName(
+		/Spread [\d.]+% a day\. Today's move 3\.0%, [\d.]+ deviations\./,
+	);
+	await page.getByRole("slider", { name: /Daily Move/ }).press("ArrowRight");
+	await expect(curve).toHaveAccessibleName(/Today's move 3\.1%/);
+});

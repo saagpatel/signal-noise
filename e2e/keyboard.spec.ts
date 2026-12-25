@@ -97,7 +97,7 @@ test("all seven chapters can be completed with the keyboard", async ({
 			await tabUntil(page, (f) => f.name === "Follow one person");
 			await page.keyboard.press("Enter");
 			const person = page.getByTestId("followed-person");
-			await expect(person).toContainText("Do they have it?");
+			await expect(person).toContainText("Is this person sick?");
 			const first = await person.getAttribute("data-walker");
 			await tabUntil(page, (f) => f.name === "Someone else");
 			await page.keyboard.press("Enter");
@@ -105,7 +105,7 @@ test("all seven chapters can be completed with the keyboard", async ({
 			await tabUntil(page, (f) => f.name === "Show the answer");
 			await page.keyboard.press("Space");
 			await expect(person).toContainText(/This person is (sick|healthy)/);
-			await expect(person).not.toContainText("Do they have it?");
+			await expect(person).not.toContainText("Is this person sick?");
 			await expect(page.locator(":focus")).toHaveText("Hide the answer");
 		}
 		if (slug === "the-market") {

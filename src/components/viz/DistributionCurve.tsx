@@ -200,8 +200,8 @@ export function DistributionCurve({
 					className="overflow-visible"
 					aria-label={
 						mode === "election"
-							? `Distribution of vote share. Centered on ${mean.toFixed(1)}%, spread ${std.toFixed(2)}. Win probability ${(winProb * 100).toFixed(1)}%.`
-							: `Distribution of daily returns. Spread ${std.toFixed(2)}%. Today's move ${model.params.dailyMove}%, ${Math.abs(model.derived.zScore).toFixed(2)} deviations.`
+							? `Distribution of vote share. Centered on ${mean.toFixed(1)}%, spread ${std.toFixed(2)} points. Win probability ${(winProb * 100).toFixed(1)}%.`
+							: `Distribution of daily returns. Spread ${std.toFixed(2)}% a day. Today's move ${model.params.dailyMove.toFixed(1)}%, ${Math.abs(model.derived.zScore).toFixed(2)} deviations.`
 					}
 					role="img"
 				>
