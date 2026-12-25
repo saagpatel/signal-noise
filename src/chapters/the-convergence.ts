@@ -16,7 +16,7 @@ const config: ChapterConfig = {
 			step: 0.01,
 			defaultValue: 0.5,
 			description:
-				"Moves all four models from no evidence to the most their own sliders allow",
+				"Gives all four models more evidence at once, starting from none",
 		},
 	],
 	equationLatex: String.raw`\log\frac{P(H|E)}{P(\neg H|E)} - \log\frac{P(H)}{P(\neg H)} = \htmlClass{term-convergenceParam}{\log\frac{P(E|H)}{P(E|\neg H)}}`,

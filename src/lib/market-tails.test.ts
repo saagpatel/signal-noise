@@ -4,8 +4,9 @@ import {
 	bucketOf,
 	formatCount,
 	GUESS_BUCKETS,
+	fallShare,
 	MARKET,
-	removedShare,
+	monthOf,
 	tailRows,
 } from "./market-tails";
 
@@ -43,7 +44,7 @@ describe("market tail counts", () => {
 			expect(set.real[1]).toBeGreaterThan(set.real[2]);
 		}
 		expect(MARKET.rescaled.real[1]).toBeLessThan(MARKET.whole.real[1]);
-		expect(removedShare()).toBeGreaterThan(0);
+		expect(fallShare()).toBeGreaterThan(0);
 	});
 
 	it("keeps real days far above the bell curve beyond five deviations", () => {
@@ -60,6 +61,11 @@ describe("market tail counts", () => {
 	it("puts the real five-deviation count in the top guess bucket", () => {
 		expect(bucketOf(MARKET.whole.real[1])).toBe(GUESS_BUCKETS.length - 1);
 		expect(bucketOf(0)).toBe(0);
+	});
+
+	it("names the month a record starts and ends", () => {
+		expect(monthOf("19260701")).toBe("July 1926");
+		expect(monthOf("20261030")).toBe("October 2026");
 	});
 
 	it("formats counts for readers", () => {

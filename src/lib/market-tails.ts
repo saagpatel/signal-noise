@@ -41,26 +41,22 @@ export function formatCount(n: number): string {
 	return Number(n.toPrecision(2)).toString();
 }
 
-/** Share of the whole record's days beyond five deviations that rescaling removes. */
-export function removedShare(): number {
+/** How far the count beyond five deviations falls when every day is rescaled. */
+export function fallShare(): number {
 	const whole = tails.whole.real[1];
 	return (whole - tails.rescaled.real[1]) / whole;
 }
 
-export function formatDay(yyyymmdd: string): string {
-	const months = [
-		"January",
-		"February",
-		"March",
-		"April",
-		"May",
-		"June",
-		"July",
-		"August",
-		"September",
-		"October",
-		"November",
-		"December",
-	];
-	return `${months[Number(yyyymmdd.slice(4, 6)) - 1]} ${Number(yyyymmdd.slice(6))}, ${yyyymmdd.slice(0, 4)}`;
+/** Month and year of a day written as YYYYMMDD, in English. */
+export function monthOf(yyyymmdd: string): string {
+	const at = Date.UTC(
+		Number(yyyymmdd.slice(0, 4)),
+		Number(yyyymmdd.slice(4, 6)) - 1,
+		1,
+	);
+	return new Date(at).toLocaleDateString("en-US", {
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
 }
