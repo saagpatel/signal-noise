@@ -597,7 +597,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 								onClick={onAction}
 								disabled={phase === "walking"}
 							/>
-							{!walkUnavailable && !canvasUnavailable && (
+							{!walkUnavailable && (
 								<Btn
 									label="Follow one person"
 									pressed={follow}
