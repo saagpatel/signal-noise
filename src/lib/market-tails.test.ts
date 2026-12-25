@@ -106,6 +106,17 @@ describe("the counting script", () => {
 			const got = JSON.parse(run.stdout);
 			const all = deviation(returns);
 			expect(got.whole.real).toEqual(beyond(returns.map((x) => x / all)));
+			const scaled = returns
+				.slice(21)
+				.map((x, i) => x / deviation(returns.slice(i, i + 21)));
+			expect(got.rescaled.alsoInWhole).toEqual(
+				[3, 5, 8].map(
+					(k) =>
+						scaled.filter(
+							(z, i) => Math.abs(z) > k && Math.abs(returns[i + 21] / all) > k,
+						).length,
+				),
+			);
 			expect(got.rescaled.real).toEqual(
 				beyond(
 					returns
@@ -115,4 +126,31 @@ describe("the counting script", () => {
 			);
 		}
 	}, 30_000);
+
+	it("keeps the old download when a new one is not the archive", () => {
+		const run = spawnSync(
+			"python3",
+			[
+				"-c",
+				`import io,runpy,tempfile,zipfile
+from pathlib import Path
+m = runpy.run_path("scripts/market-counts.py")
+load = m["load_returns"]
+with tempfile.TemporaryDirectory() as home:
+    old = Path(home) / "F-F_Research_Data_Factors_daily_CSV.zip"
+    with zipfile.ZipFile(old, "w") as z:
+        z.writestr("a.csv", "".join(f"200001{d:02d},1,0,0,0.1\\n" for d in range(1, 31)))
+    before = old.read_bytes()
+    load.__globals__["urllib"].request.urlopen = lambda *a, **k: io.BytesIO(b"<html>busy</html>")
+    try:
+        load(Path(home), True)
+        print("accepted")
+    except zipfile.BadZipFile:
+        print("refused", old.read_bytes() == before, len(load(Path(home), False)), len(list(Path(home).iterdir())))`,
+			],
+			{ encoding: "utf8" },
+		);
+		expect(run.stderr).toBe("");
+		expect(run.stdout.trim()).toBe("refused True 30 1");
+	});
 });
