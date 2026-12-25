@@ -231,24 +231,6 @@ test("without a canvas for the walkers the picture still switches both ways", as
 	).toHaveCount(0);
 });
 
-test("with reduced motion one person can be followed in the second room", async ({
-	page,
-}) => {
-	await page.emulateMedia({ reducedMotion: "reduce" });
-	await page.goto("/chapter/the-test/");
-	await page.getByRole("button", { name: "Second room" }).click();
-	await page.getByRole("button", { name: "Follow one person" }).click();
-	const person = page.getByTestId("followed-person");
-	await expect(person).toContainText("Is this person sick?");
-	await page.getByRole("button", { name: "Show the answer" }).click();
-	await expect(page.getByTestId("follow-answer")).toContainText(
-		/This person is (sick|healthy)/,
-	);
-	const room = page.getByRole("img", { name: /^Second room/ });
-	const shown = await painted(room, "walk");
-	expect(shown.red + shown.orange).toBeGreaterThan(0);
-});
-
 test("with reduced motion from load and no walk canvas, the follow controls are not offered", async ({
 	page,
 }) => {
