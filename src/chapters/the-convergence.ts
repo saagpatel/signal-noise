@@ -5,8 +5,8 @@ const config: ChapterConfig = {
 	slug: "the-convergence",
 	number: 7,
 	title: "The Convergence",
-	subtitle: "One Pattern, Seven Disguises",
-	hook: "You\u2019ve seen this equation six times in six disguises. Now watch them all move together.",
+	subtitle: "One Pattern, Four Disguises",
+	hook: "You\u2019ve seen this equation four times in four disguises. Now watch all four move together.",
 	sliders: [
 		{
 			id: "convergenceParam",
