@@ -122,7 +122,9 @@ export function WaterfallDisplay({
 				ref={containerRef}
 				className="aspect-2/1 w-full overflow-hidden rounded-lg bg-zinc-900"
 				aria-label={
-					canvasUnavailable ? undefined : "Waterfall display visualization"
+					canvasUnavailable
+						? undefined
+						: `Waterfall display. Threshold ${model.params.detectionThreshold ?? 2} deviations, detection rate ${((model.derived.detectionRate ?? 0) * 100).toFixed(1)}%, false alarm rate ${((model.derived.falseAlarmRate ?? 0) * 100).toFixed(1)}%.`
 				}
 				role={canvasUnavailable ? "status" : "img"}
 			>

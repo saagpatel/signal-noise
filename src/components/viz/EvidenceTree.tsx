@@ -18,7 +18,7 @@ const MARGIN = { top: 32, right: 60, bottom: 32, left: 60 };
 const LEGEND = [
 	{ label: "Low probability", color: "#3b82f6" },
 	{ label: "High probability", color: "#ef4444" },
-	{ label: "Branch = evidence strength", color: "#71717a" },
+	{ label: "Branch = evidence strength", color: "#878791" },
 ];
 
 const colorScale = interpolateRgb("#3b82f6", "#ef4444");
@@ -82,7 +82,13 @@ export function EvidenceTree({ model, className }: EvidenceTreeProps) {
 	return (
 		<div className={className}>
 			<div ref={containerRef} className="aspect-3/2 w-full">
-				<svg width={width} height={height} className="overflow-visible">
+				<svg
+					width={width}
+					height={height}
+					className="overflow-visible"
+					role="img"
+					aria-label={`Evidence tree. Prior ${(model.derived.priorFrac * 100).toFixed(1)}%. After witness 1: ${(model.derived.posteriorAfterFirst * 100).toFixed(1)}%. After both: ${(model.derived.posteriorGuilt * 100).toFixed(1)}%.`}
+				>
 					<g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
 						{layoutData?.links().map((link, i) => {
 							// Horizontal tree: swap x/y from d3 layout
@@ -103,7 +109,7 @@ export function EvidenceTree({ model, className }: EvidenceTreeProps) {
 									key={i}
 									d={`M ${sx},${sy} C ${midX},${sy} ${midX},${ty} ${tx},${ty}`}
 									fill="none"
-									stroke="#71717a"
+									stroke="#878791"
 									strokeWidth={strokeWidth}
 									opacity={0.7}
 								/>

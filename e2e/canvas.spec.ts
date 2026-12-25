@@ -8,7 +8,7 @@ for (const { slug, visualization, slider } of [
 	},
 	{
 		slug: "the-signal",
-		visualization: "Waterfall display visualization",
+		visualization: /^Waterfall display/,
 		slider: "Detection Threshold",
 	},
 ]) {
