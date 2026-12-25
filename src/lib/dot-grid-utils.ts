@@ -59,3 +59,230 @@ export function computePositions(
 	}
 	return positions;
 }
+
+/**
+ * Scale the four counts to any dot total. Largest-remainder rounding keeps the
+ * four parts summing to exactly `total`. Ties go to the earlier category.
+ */
+export function scaleCounts(counts: DotCounts, total: number): DotCounts {
+	const parts = [
+		counts.truePositives,
+		counts.falseNegatives,
+		counts.falsePositives,
+		counts.trueNegatives,
+	];
+	const population = parts.reduce((a, b) => a + b, 0);
+	if (population === total) return { ...counts, population: total };
+	const base = parts.map((p) => Math.floor((p * total) / population));
+	const rest = parts.map((p) => (p * total) % population);
+	let left = total - base.reduce((a, b) => a + b, 0);
+	const order = parts
+		.map((_, i) => i)
+		.sort((a, b) => rest[b] - rest[a] || a - b);
+	for (const i of order) {
+		if (left <= 0) break;
+		base[i] += 1;
+		left -= 1;
+	}
+	return {
+		truePositives: base[0],
+		falseNegatives: base[1],
+		falsePositives: base[2],
+		trueNegatives: base[3],
+		sick: base[0] + base[1],
+		population: total,
+	};
+}
+
+export function mulberry32(seed: number): () => number {
+	let a = seed >>> 0;
+	return () => {
+		a = (a + 0x6d2b79f5) >>> 0;
+		let t = a;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+export function shuffledOrder(n: number, seed: number): Uint32Array {
+	const order = new Uint32Array(n);
+	for (let i = 0; i < n; i++) order[i] = i;
+	const rand = mulberry32(seed);
+	for (let i = n - 1; i > 0; i--) {
+		const j = Math.floor(rand() * (i + 1));
+		const t = order[i];
+		order[i] = order[j];
+		order[j] = t;
+	}
+	return order;
+}
+
+export const CATEGORY_CODES: DotCategory[] = [
+	"truePositive",
+	"falseNegative",
+	"falsePositive",
+	"trueNegative",
+];
+
+export function cellCategories(
+	counts: DotCounts,
+	order: Uint32Array,
+): Uint8Array {
+	const cats = new Uint8Array(order.length);
+	for (let cell = 0; cell < order.length; cell++) {
+		cats[cell] = CATEGORY_CODES.indexOf(classifyDot(order[cell], counts));
+	}
+	return cats;
+}
+
+export interface Box {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+export interface Stage {
+	crowd: Box | null;
+	room: Box | null;
+}
+
+const ROOM_GAP = 10;
+
+export function computeStage(
+	width: number,
+	height: number,
+	withRoom: boolean,
+): Stage {
+	if (!withRoom) {
+		const side = Math.min(width, height);
+		return { crowd: { x: 0, y: 0, w: side, h: side }, room: null };
+	}
+	const side = Math.min(height, width * 0.62);
+	return {
+		crowd: { x: 0, y: 0, w: side, h: side },
+		room: {
+			x: side + ROOM_GAP,
+			y: 0,
+			w: Math.max(1, width - side - ROOM_GAP),
+			h: side,
+		},
+	};
+}
+
+export interface FitGrid {
+	cols: number;
+	rows: number;
+	cell: number;
+	dot: number;
+	x: number;
+	y: number;
+}
+
+export function fitGrid(box: Box, n: number): FitGrid {
+	let cols = Math.max(1, Math.round(Math.sqrt((n * box.w) / box.h)));
+	while (Math.ceil(n / cols) * (box.w / cols) > box.h) cols++;
+	const cell = box.w / cols;
+	return {
+		cols,
+		rows: Math.ceil(n / cols),
+		cell,
+		dot: Math.max(1, cell * 0.72),
+		x: box.x,
+		y: box.y,
+	};
+}
+
+export const WALK_MAX_MS = 3600;
+
+export interface WalkPlan {
+	count: number;
+	fromX: Float32Array;
+	fromY: Float32Array;
+	toX: Float32Array;
+	toY: Float32Array;
+	doorX: number;
+	doorY: Float32Array;
+	delay: Float32Array;
+	dur: Float32Array;
+	sway: Float32Array;
+	phase: Float32Array;
+	total: number;
+}
+
+export function planWalk(
+	fromX: Float32Array,
+	fromY: Float32Array,
+	toX: Float32Array,
+	toY: Float32Array,
+	door: { x: number; y: number },
+	seed: number,
+	spread = 40,
+): WalkPlan {
+	const count = fromX.length;
+	const rand = mulberry32(seed);
+	const delay = new Float32Array(count);
+	const dur = new Float32Array(count);
+	const sway = new Float32Array(count);
+	const phase = new Float32Array(count);
+	const doorY = new Float32Array(count);
+	let far = 1;
+	for (let k = 0; k < count; k++) {
+		far = Math.max(far, Math.hypot(door.x - fromX[k], door.y - fromY[k]));
+	}
+	let total = 0;
+	for (let k = 0; k < count; k++) {
+		const near = Math.hypot(door.x - fromX[k], door.y - fromY[k]) / far;
+		delay[k] = 650 * near + rand() * 250;
+		dur[k] = 1700 + rand() * 800;
+		sway[k] = (rand() - 0.5) * 2 * spread * 0.25;
+		phase[k] = rand() * Math.PI * 2;
+		doorY[k] = door.y + (rand() - 0.5) * spread;
+		total = Math.max(total, delay[k] + dur[k]);
+	}
+	return {
+		count,
+		fromX,
+		fromY,
+		toX,
+		toY,
+		doorX: door.x,
+		doorY,
+		delay,
+		dur,
+		sway,
+		phase,
+		total,
+	};
+}
+
+export function walkerAt(
+	plan: WalkPlan,
+	k: number,
+	t: number,
+	out: number[],
+): void {
+	const p = Math.min(1, Math.max(0, (t - plan.delay[k]) / plan.dur[k]));
+	if (p >= 1) {
+		out[0] = plan.toX[k];
+		out[1] = plan.toY[k];
+		return;
+	}
+	const eased = p * p * (3 - 2 * p);
+	const x0 = plan.fromX[k];
+	const y0 = plan.fromY[k];
+	const x2 = plan.toX[k];
+	const y2 = plan.toY[k];
+	const cx = 2 * plan.doorX - (x0 + x2) / 2;
+	const cy = 2 * plan.doorY[k] - (y0 + y2) / 2;
+	const u = 1 - eased;
+	let x = u * u * x0 + 2 * u * eased * cx + eased * eased * x2;
+	let y = u * u * y0 + 2 * u * eased * cy + eased * eased * y2;
+	const wob =
+		plan.sway[k] * Math.sin(p * Math.PI * 3 + plan.phase[k]) * (1 - p) * p * 4;
+	x += wob * 0.4;
+	y += wob;
+	out[0] = x;
+	out[1] = y;
+}
