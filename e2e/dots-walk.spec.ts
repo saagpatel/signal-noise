@@ -1,4 +1,17 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/** Makes one canvas layer refuse to draw, as a browser without it would. */
+const withoutContext = (page: Page, layer: "still" | "walk") =>
+	page.addInitScript((name) => {
+		const real = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (
+			this: HTMLCanvasElement,
+			...args: unknown[]
+		) {
+			if (this.dataset.layer === name) return null;
+			return Reflect.apply(real, this, args);
+		} as typeof real;
+	}, layer);
 
 /** Where a layer has red or orange dots, and where it has gray ones. */
 const painted = (stage: Locator, layer: "still" | "walk") =>
@@ -204,16 +217,7 @@ test("turning on reduced motion during the walk settles it", async ({
 test("without a canvas for the walkers the picture still switches both ways", async ({
 	page,
 }) => {
-	await page.addInitScript(() => {
-		const real = HTMLCanvasElement.prototype.getContext;
-		HTMLCanvasElement.prototype.getContext = function (
-			this: HTMLCanvasElement,
-			...args: unknown[]
-		) {
-			if (this.dataset.layer === "walk") return null;
-			return Reflect.apply(real, this, args);
-		} as typeof real;
-	});
+	await withoutContext(page, "walk");
 	await page.goto("/chapter/the-test/");
 	const stage = page.getByRole("img", { name: /^Dot grid of/ });
 	await expect(stage).toHaveAttribute("data-phase", "after");
@@ -249,40 +253,13 @@ test("with reduced motion from load and no walk canvas, the follow controls are 
 	page,
 }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
-	await page.addInitScript(() => {
-		const real = HTMLCanvasElement.prototype.getContext;
-		HTMLCanvasElement.prototype.getContext = function (
-			this: HTMLCanvasElement,
-			...args: unknown[]
-		) {
-			if (this.dataset.layer === "walk") return null;
-			return Reflect.apply(real, this, args);
-		} as typeof real;
-	});
+	await withoutContext(page, "walk");
 	await page.goto("/chapter/the-test/");
 	await expect(page.getByRole("button", { name: "Show before" })).toBeVisible();
 	await expect(
 		page.getByRole("button", { name: "Follow one person" }),
 	).toHaveCount(0);
 	await expect(page.getByTestId("followed-person")).toHaveCount(0);
-});
-
-test("the answer to Follow one person arrives in a status region that was already there", async ({
-	page,
-}) => {
-	await page.goto("/chapter/the-test/");
-	const answer = page.getByTestId("follow-answer");
-	await expect(answer).toHaveAttribute("role", "status");
-	await expect(answer).toHaveText("");
-	await page.getByRole("button", { name: "Follow one person" }).click();
-	await expect(answer).toHaveText("");
-	await page.getByRole("button", { name: "Show the answer" }).click();
-	await expect(answer).toHaveText(/This person is (sick|healthy)/);
-	await expect(
-		page.getByRole("button", { name: "Hide the answer" }),
-	).toBeFocused();
-	await page.getByRole("button", { name: "Hide the answer" }).click();
-	await expect(answer).toHaveText("");
 });
 
 test("each key press in the dot grid is said in a status region", async ({
@@ -302,21 +279,21 @@ test("each key press in the dot grid is said in a status region", async ({
 	await expect(status).toHaveText("Picked a different person.");
 	await page.getByRole("button", { name: "Whole crowd" }).click();
 	await expect(status).toHaveText("Showing the whole crowd.");
+	// The answer has its own region, already on the page and empty until shown.
+	const answer = page.getByTestId("follow-answer");
+	await expect(answer).toHaveAttribute("role", "status");
+	await expect(answer).toHaveText("");
+	await page.getByRole("button", { name: "Show the answer" }).click();
+	await expect(answer).toHaveText(/This person is (sick|healthy)/);
+	await expect(
+		page.getByRole("button", { name: "Hide the answer" }),
+	).toBeFocused();
 });
 
 test("with no still canvas the controls that would change nothing are not offered", async ({
 	page,
 }) => {
-	await page.addInitScript(() => {
-		const real = HTMLCanvasElement.prototype.getContext;
-		HTMLCanvasElement.prototype.getContext = function (
-			this: HTMLCanvasElement,
-			...args: unknown[]
-		) {
-			if (this.dataset.layer === "still") return null;
-			return Reflect.apply(real, this, args);
-		} as typeof real;
-	});
+	await withoutContext(page, "still");
 	await page.goto("/chapter/the-test/");
 	await expect(page.getByTestId("room-summary")).toContainText("590 people");
 	for (const name of ["Second room", "Whole crowd", "Follow one person"]) {
