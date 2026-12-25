@@ -286,3 +286,25 @@ export function walkerAt(
 	out[0] = x;
 	out[1] = y;
 }
+
+/**
+ * One walker's square at a moment of the walk, as center x, center y, side.
+ * It keeps its crowd size until the doorway, then grows to its size in the
+ * second room, and the whole square stays inside the picture.
+ */
+export function walkerSquare(
+	plan: WalkPlan,
+	k: number,
+	t: number,
+	size: { crowd: number; room: number; width: number; height: number },
+	out: number[],
+): void {
+	walkerAt(plan, k, t, out);
+	const far = Math.max(1e-6, plan.toX[k] - plan.doorX);
+	const inside = Math.min(1, Math.max(0, (out[0] - plan.doorX) / far));
+	const side = size.crowd + (size.room - size.crowd) * inside;
+	const half = side / 2;
+	out[0] = Math.min(size.width - half, Math.max(half, out[0]));
+	out[1] = Math.min(size.height - half, Math.max(half, out[1]));
+	out[2] = side;
+}

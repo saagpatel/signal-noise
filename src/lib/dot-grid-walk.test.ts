@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import theTest from "@/chapters/the-test";
 import {
 	cellCategories,
+	walkerSquare,
+	computeGridLayout,
 	computeStage,
 	fitGrid,
 	planWalk,
@@ -132,5 +134,42 @@ describe("stage and walk", () => {
 		// Walkers differ in pace and path, so the crowd is not a slide.
 		const delays = new Set(Array.from(plan.delay, (v) => Math.round(v)));
 		expect(delays.size).toBeGreaterThan(50);
+	});
+
+	it("keeps every square inside the picture, small in the crowd and full size in the room", () => {
+		const [width, height] = [420, 260];
+		const counts = scaleCounts(modelCounts(defaults), 10_000);
+		const stage = computeStage(width, height, true);
+		const crowd = stage.crowd!;
+		const layout = computeGridLayout(crowd.w, crowd.h, 10_000);
+		const cats = cellCategories(counts, shuffledOrder(10_000, 7));
+		const cells = [...cats.keys()].filter(
+			(i) => cats[i] === 0 || cats[i] === 2,
+		);
+		const room = fitGrid(stage.room!, cells.length);
+		const at = (f: (k: number) => number) =>
+			Float32Array.from(cells.keys(), (k) => f(k));
+		const plan = planWalk(
+			at((k) => ((cells[k] % layout.cols) + 0.5) * layout.cellWidth),
+			at((k) => (Math.floor(cells[k] / layout.cols) + 0.5) * layout.cellHeight),
+			at((k) => room.x + ((k % room.cols) + 0.5) * room.cell),
+			at((k) => room.y + (Math.floor(k / room.cols) + 0.5) * room.cell),
+			{ x: crowd.x + crowd.w, y: crowd.h / 2 },
+			7,
+			crowd.h * 0.16,
+		);
+		const size = { crowd: 1.87, room: room.dot, width, height };
+		const out = [0, 0, 0];
+		for (let t = 0; t <= plan.total + 50; t += 50) {
+			for (let k = 0; k < cells.length; k++) {
+				walkerSquare(plan, k, t, size, out);
+				const [x, y, side] = out;
+				expect(Math.min(x, y) - side / 2).toBeGreaterThanOrEqual(-1e-6);
+				expect(x + side / 2).toBeLessThanOrEqual(width + 1e-6);
+				expect(y + side / 2).toBeLessThanOrEqual(height + 1e-6);
+				if (t === 0) expect(side).toBeCloseTo(size.crowd, 5);
+				if (t > plan.total) expect(side).toBeCloseTo(size.room, 5);
+			}
+		}
 	});
 });
