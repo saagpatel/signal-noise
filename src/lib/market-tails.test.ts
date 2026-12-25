@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
@@ -75,4 +76,43 @@ describe("market tail counts", () => {
 		expect(formatCount(1.81029)).toBe("1.8");
 		expect(formatCount(3.3e-11)).toBe("under 0.001");
 	});
+});
+
+describe("the counting script", () => {
+	// Counts the same made-up returns a second way, from the chapter's words.
+	const deviation = (xs: number[]) => {
+		const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+		return Math.sqrt(
+			xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (xs.length - 1),
+		);
+	};
+	const beyond = (scores: number[]) =>
+		[3, 5, 8].map((k) => scores.filter((z) => Math.abs(z) > k).length);
+
+	it("measures from zero in both modes, so only the size of a deviation differs", () => {
+		const calm = Array.from({ length: 300 }, (_, i) => (i % 2 ? 1 : -1));
+		const jumpy = calm.map((x, i) => (i % 60 === 59 ? x * 9 : x));
+		const drifting = jumpy.map((x) => x + 2);
+		for (const returns of [calm, jumpy, drifting]) {
+			const run = spawnSync(
+				"python3",
+				[
+					"-c",
+					"import json,runpy,sys; build=runpy.run_path('scripts/market-counts.py')['build']; print(json.dumps(build([(str(i),x) for i,x in enumerate(json.load(sys.stdin))])))",
+				],
+				{ input: JSON.stringify(returns), encoding: "utf8" },
+			);
+			expect(run.stderr).toBe("");
+			const got = JSON.parse(run.stdout);
+			const all = deviation(returns);
+			expect(got.whole.real).toEqual(beyond(returns.map((x) => x / all)));
+			expect(got.rescaled.real).toEqual(
+				beyond(
+					returns
+						.slice(21)
+						.map((x, i) => x / deviation(returns.slice(i, i + 21))),
+				),
+			);
+		}
+	}, 30_000);
 });

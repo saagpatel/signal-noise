@@ -76,9 +76,10 @@ def t_two_tail(k, df=T_DF):
 def build(days):
     r = [x for _, x in days]
     n = len(r)
-    mean = sum(r) / n
     sd = sample_std(r)
-    whole = [sum(1 for x in r if abs(x - mean) / sd > k) for k in THRESHOLDS]
+    # Both counts measure distance from zero, so the only thing that differs
+    # between them is which days set the size of one deviation.
+    whole = [sum(1 for x in r if abs(x) / sd > k) for k in THRESHOLDS]
     scaled = []
     for t in range(WINDOW, n):
         scaled.append(r[t] / sample_std(r[t - WINDOW : t]))
