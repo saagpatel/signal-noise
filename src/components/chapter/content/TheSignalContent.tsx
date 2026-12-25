@@ -20,6 +20,10 @@ export default function TheSignalContent() {
 					The colors tell you what the algorithm decided: green means it flagged
 					something as real. Orange means it flagged noise by mistake.
 				</p>
+				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
+					One thing is fixed. One bin in ten holds a real signal. That is the
+					prior, and you will see it printed under the display.
+				</p>
 			</NarrativeBlock>
 
 			{/* Section 2: First Manipulation */}
