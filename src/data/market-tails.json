@@ -1,0 +1,24 @@
+{
+	"source": {
+		"name": "Kenneth R. French Data Library, Fama/French 3 Factors [Daily], US market return",
+		"page": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+		"note": "Counts only. The library does not allow redistribution of its data."
+	},
+	"firstDay": "19260701",
+	"lastDay": "20261030",
+	"days": 26360,
+	"thresholds": [3, 5, 8],
+	"whole": {
+		"days": 26360,
+		"real": [446, 104, 20],
+		"expected": [71.1666, 0.0151123, 3.27969e-11]
+	},
+	"rescaled": {
+		"window": 21,
+		"days": 26339,
+		"real": [453, 50, 7],
+		"alsoInWhole": [129, 12, 1],
+		"expected": [186.372, 1.81029, 0.00307024],
+		"expectedNormal": [71.1099, 0.0151002, 3.27708e-11]
+	}
+}

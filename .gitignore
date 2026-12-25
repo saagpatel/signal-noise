@@ -31,6 +31,9 @@ next-env.d.ts
 test-results/
 playwright-report/
 
+# Market download folder: never committed, never served
+/.cache/
+
 # Keys and signing files never belong in Git
 .env
 .env.*
