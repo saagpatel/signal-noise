@@ -60,6 +60,8 @@ def read_archive(path: Path):
     for row in csv.reader(io.StringIO(text)):
         if row and re.fullmatch(r"\d{8}", row[0].strip()):
             mkt_rf, rf = float(row[1]), float(row[4])
+            if not (math.isfinite(mkt_rf) and math.isfinite(rf)):
+                raise ValueError(f"{path.name} has a value that is not a number on {row[0].strip()}")
             if min(mkt_rf, rf) <= -99:  # the library writes -99.99 or -999 for "missing"
                 raise ValueError(f"{path.name} has no value for {row[0].strip()}")
             days.append((row[0].strip(), mkt_rf + rf))
