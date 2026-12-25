@@ -18,7 +18,7 @@ Signal & Noise is an interactive essay teaching Bayesian reasoning and probabili
 
 ### Prerequisites
 
-- Node.js 24.21.0 (the CI version in `.node-version`) or a later 24.x release
+- Node.js 24 (24.21.0 or later; `.node-version` names the 24 line)
 - pnpm 11.28.5, matching `packageManager` in `package.json`
 - Make for `make check`, and network access for the build to fetch Google Fonts
 

@@ -61,35 +61,25 @@ export function computePositions(
 }
 
 /**
- * Scale the four counts to any dot total. Largest-remainder rounding keeps the
- * four parts summing to exactly `total`. Ties go to the earlier category.
+ * Scale the four counts to any dot total. The sick group is rounded once, from
+ * how common the illness is. Results are then rounded inside each group, so a
+ * better test can never change how many dots are sick.
  */
 export function scaleCounts(counts: DotCounts, total: number): DotCounts {
-	const parts = [
-		counts.truePositives,
-		counts.falseNegatives,
-		counts.falsePositives,
-		counts.trueNegatives,
-	];
-	const population = parts.reduce((a, b) => a + b, 0);
-	if (population === total) return { ...counts, population: total };
-	const base = parts.map((p) => Math.floor((p * total) / population));
-	const rest = parts.map((p) => (p * total) % population);
-	let left = total - base.reduce((a, b) => a + b, 0);
-	const order = parts
-		.map((_, i) => i)
-		.sort((a, b) => rest[b] - rest[a] || a - b);
-	for (const i of order) {
-		if (left <= 0) break;
-		base[i] += 1;
-		left -= 1;
-	}
+	if (counts.population === total) return { ...counts };
+	const healthyPeople = counts.population - counts.sick;
+	const share = (part: number, whole: number, dots: number) =>
+		whole > 0 ? Math.round((part * dots) / whole) : 0;
+	const sick = share(counts.sick, counts.population, total);
+	const healthy = total - sick;
+	const truePositives = share(counts.truePositives, counts.sick, sick);
+	const falsePositives = share(counts.falsePositives, healthyPeople, healthy);
 	return {
-		truePositives: base[0],
-		falseNegatives: base[1],
-		falsePositives: base[2],
-		trueNegatives: base[3],
-		sick: base[0] + base[1],
+		truePositives,
+		falseNegatives: sick - truePositives,
+		falsePositives,
+		trueNegatives: healthy - falsePositives,
+		sick,
 		population: total,
 	};
 }
@@ -289,4 +279,26 @@ export function walkerAt(
 	y += wob;
 	out[0] = x;
 	out[1] = y;
+}
+
+/**
+ * One walker's square at a moment of the walk, as center x, center y, side.
+ * It keeps its crowd size until the doorway, then grows to its size in the
+ * second room, and the whole square stays inside the picture.
+ */
+export function walkerSquare(
+	plan: WalkPlan,
+	k: number,
+	t: number,
+	size: { crowd: number; room: number; width: number; height: number },
+	out: number[],
+): void {
+	walkerAt(plan, k, t, out);
+	const far = Math.max(1e-6, plan.toX[k] - plan.doorX);
+	const inside = Math.min(1, Math.max(0, (out[0] - plan.doorX) / far));
+	const side = size.crowd + (size.room - size.crowd) * inside;
+	const half = side / 2;
+	out[0] = Math.min(size.width - half, Math.max(half, out[0]));
+	out[1] = Math.min(size.height - half, Math.max(half, out[1]));
+	out[2] = side;
 }

@@ -14,4 +14,4 @@ overrides:
   # Keep PostCSS within the compatible patched 8.x line.
   postcss: ^8.5.16
   # Keep the test/build toolchain on Vite 8.
-  vite: ^8.3.5
+  vite: ^8.3.7

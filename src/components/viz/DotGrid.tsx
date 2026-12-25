@@ -11,7 +11,7 @@ import {
 	planWalk,
 	scaleCounts,
 	shuffledOrder,
-	walkerAt,
+	walkerSquare,
 	type DotCounts,
 	type FitGrid,
 	type GridLayout,
@@ -39,6 +39,8 @@ const UNKNOWN = "#fafafa";
 const CROWD_SEED = 20_261_224;
 const ROOM_SEED = 1_926;
 const WALK_SEED = 7;
+/** Share of the picture that must be visible before the walk plays itself. */
+const ON_SCREEN = 0.6;
 
 interface Scene {
 	total: number;
@@ -132,7 +134,8 @@ function drawStill(ctx: CanvasRenderingContext2D, scene: Scene, phase: Phase) {
 	}
 	if (stage.crowd) {
 		for (let c = 0; c < 4; c++) {
-			if (phase !== "before" && (c === 0 || c === 2)) continue;
+			// The positives leave the crowd only when there is a room to go to.
+			if (phase !== "before" && scene.room && (c === 0 || c === 2)) continue;
 			const ids: number[] = [];
 			for (let i = 0; i < total; i++) {
 				if (cats[i] === c && i !== markedCell) ids.push(i);
@@ -159,15 +162,24 @@ function drawWalkers(
 	scene: Scene,
 	plan: WalkPlan,
 	t: number,
+	width: number,
+	height: number,
 ) {
 	if (!scene.room) return;
-	const out = [0, 0];
-	const at = (k: number): [number, number] => {
-		walkerAt(plan, k, t, out);
-		return [out[0], out[1]];
+	const out = [0, 0, 0];
+	const size = {
+		crowd: crowdDot(scene),
+		room: scene.room.dot,
+		width,
+		height,
 	};
 	for (const c of [0, 2]) {
-		fillDots(ctx, COLORS[c], walkersOf(scene, c), at, scene.room.dot);
+		ctx.fillStyle = COLORS[c];
+		for (const k of walkersOf(scene, c)) {
+			walkerSquare(plan, k, t, size, out);
+			const [x, y, side] = out;
+			ctx.fillRect(x - side / 2, y - side / 2, side, side);
+		}
 	}
 }
 
@@ -178,23 +190,32 @@ function drawMarker(
 	phase: Phase,
 	plan: WalkPlan | null,
 	t: number,
+	width: number,
+	height: number,
 ) {
 	const m = scene.markedK;
 	if (m < 0 || !scene.room) return;
-	const out = [0, 0];
+	const size = {
+		crowd: crowdDot(scene),
+		room: scene.room.dot,
+		width,
+		height,
+	};
 	let at: [number, number];
+	let side: number;
 	if (phase === "walking" && plan) {
-		walkerAt(plan, m, t, out);
+		const out = [0, 0, 0];
+		walkerSquare(plan, m, t, size, out);
 		at = [out[0], out[1]];
+		side = out[2];
 	} else if (phase === "before") {
 		at = cellCenter(scene, scene.walkerCells[m]);
+		side = size.crowd;
 	} else {
 		at = slotCenter(scene, m);
+		side = size.room;
 	}
-	const dot = Math.max(
-		phase === "before" ? crowdDot(scene) : scene.room.dot,
-		3,
-	);
+	const dot = Math.max(side, 3);
 	const color = scene.revealed
 		? COLORS[scene.cats[scene.walkerCells[m]]]
 		: UNKNOWN;
@@ -246,11 +267,19 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 	const [view, setView] = useState<View>("crowd");
 	const [follow, setFollow] = useState(false);
 	const [pick, setPick] = useState(0);
-	const [revealed, setRevealed] = useState(false);
+	const [revealedFor, setRevealedFor] = useState<string | null>(null);
 	const [chosen, setChosen] = useState<{ phase: Phase; sig: string } | null>(
 		null,
 	);
 	const [canvasUnavailable, setCanvasUnavailable] = useState(false);
+	const [walkUnavailable, setWalkUnavailable] = useState(false);
+	// Without motion the picture only switches between before and after.
+	const still = reduced || walkUnavailable;
+
+	// A slider move or "Someone else" picks a new person, so the answer hides again.
+	const settings = JSON.stringify(model.params);
+	const person = `${pick}|${settings}|${total}`;
+	const revealed = revealedFor === person;
 
 	const withRoom = !compact;
 	const sceneRef = useRef<Scene | null>(null);
@@ -298,7 +327,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		const room =
 			withRoom && stage.room && n > 0 ? fitGrid(stage.room, n) : null;
 		const markedK =
-			withRoom && follow && n > 0
+			withRoom && follow && !walkUnavailable && n > 0
 				? (Math.imul(pick + 1, 2_654_435_761) >>> 0) % n
 				: -1;
 		return {
@@ -323,6 +352,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		order,
 		total,
 		follow,
+		walkUnavailable,
 		pick,
 		revealed,
 	]);
@@ -331,14 +361,15 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		sceneRef.current = scene;
 	}, [scene]);
 
-	// New numbers, a new view or a resize cut a walk short: it settles at once.
-	const sigFor = (v: View) =>
-		`${total}|${counts.truePositives}|${counts.falsePositives}|${counts.falseNegatives}|${v}|${width}x${height}`;
+	// Any slider move, a resize, a new view or a switch to reduced motion ends a
+	// walk for good, even when the rounded counts stay the same or come back.
+	const sigFor = (v: View) => `${total}|${settings}|${v}|${width}x${height}`;
 	const sig = sigFor(view);
-	const settled: Phase = reduced ? "after" : "before";
+	const settled: Phase = still && withRoom ? "after" : "before";
 	let phase: Phase = chosen ? chosen.phase : settled;
-	if (phase === "walking" && (chosen?.sig !== sig || !scene?.room)) {
+	if (phase === "walking" && (chosen?.sig !== sig || !scene?.room || still)) {
 		phase = "after";
+		setChosen({ phase: "after", sig: "" });
 	}
 
 	useEffect(() => {
@@ -374,7 +405,10 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		const live = sceneRef.current;
 		if (!canvas || !scene || canvasUnavailable) return;
 		const ctx = setupCanvas(canvas, width, height, dpr);
-		if (!ctx) return;
+		if (!ctx) {
+			setWalkUnavailable(true);
+			return;
+		}
 		if (phase !== "walking" || !live?.stage.crowd || !live.room) return;
 		const crowd = live.stage.crowd;
 		const n = live.walkerCells.length;
@@ -402,8 +436,8 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 			const frame = sceneRef.current;
 			if (!frame) return;
 			ctx.clearRect(0, 0, width, height);
-			drawWalkers(ctx, frame, plan, t);
-			drawMarker(ctx, frame, "walking", plan, t);
+			drawWalkers(ctx, frame, plan, t, width, height);
+			drawMarker(ctx, frame, "walking", plan, t, width, height);
 			if (t >= plan.total) {
 				setChosen({ phase: "after", sig: "" });
 				return;
@@ -421,41 +455,48 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 		const canvas = walkRef.current;
 		if (!canvas || !scene || phase === "walking" || canvasUnavailable) return;
 		const ctx = setupCanvas(canvas, width, height, dpr);
-		if (ctx) drawMarker(ctx, scene, phase, null, 0);
+		if (ctx) drawMarker(ctx, scene, phase, null, 0, width, height);
 	}, [scene, phase, width, height, dpr, canvasUnavailable]);
 
 	// Results arrive the first time most of the picture is on screen.
 	useEffect(() => {
 		const el = containerRef.current;
-		if (!el || compact || reduced || autoplayed.current) return;
+		if (!el || compact || still || autoplayed.current) return;
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		const cancel = () => {
+			if (timer) clearTimeout(timer);
+			timer = undefined;
+		};
 		const io = new IntersectionObserver(
-			([entry]) => {
-				if (!entry.isIntersecting || autoplayed.current) return;
-				autoplayed.current = true;
+			(entries) => {
+				const seen = entries[entries.length - 1].intersectionRatio;
+				if (seen < ON_SCREEN) return cancel();
+				if (timer || autoplayed.current) return;
 				timer = setTimeout(() => {
+					autoplayed.current = true;
 					if (phaseRef.current === "before") startWalk();
 				}, 900);
 			},
-			{ threshold: 0.6 },
+			{ threshold: [0, ON_SCREEN] },
 		);
 		io.observe(el);
 		return () => {
 			io.disconnect();
-			if (timer) clearTimeout(timer);
+			cancel();
 		};
-	}, [compact, reduced, startWalk]);
+	}, [compact, still, startWalk]);
 
 	const unit = total === 10_000 ? "people" : "dots";
 	const positives = counts.truePositives + counts.falsePositives;
 	const label = `Dot grid of ${total.toLocaleString("en-US")} ${unit}. ${counts.truePositives} sick and positive, ${counts.falsePositives} healthy and positive, ${counts.falseNegatives} sick and negative, ${counts.trueNegatives.toLocaleString("en-US")} healthy and negative.`;
+	const following = follow && !walkUnavailable;
 	let actionLabel = "Send the results";
-	if (reduced) actionLabel = phase === "before" ? "Show after" : "Show before";
+	if (still) actionLabel = phase === "before" ? "Show after" : "Show before";
 	else if (phase === "walking") actionLabel = "Walking";
 	else if (phase === "after") actionLabel = "Replay the walk";
 
 	const onAction = () => {
-		if (reduced) {
+		if (still) {
 			setView("crowd");
 			setChosen({ phase: phase === "before" ? "after" : "before", sig: "" });
 		} else if (phase !== "walking") {
@@ -502,7 +543,7 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 						Positive results: {positives.toLocaleString("en-US")} {unit}.{" "}
 						{counts.truePositives} sick (red).{" "}
 						{counts.falsePositives.toLocaleString("en-US")} healthy (orange).{" "}
-						Sick people who tested negative and stayed behind:{" "}
+						Sick {unit} that tested negative and stayed behind:{" "}
 						{counts.falseNegatives}.
 						{total !== 10_000 ? " Each dot stands for 4 people." : ""}
 					</p>
@@ -522,32 +563,30 @@ export function DotGrid({ model, className, compact }: DotGridProps) {
 							onClick={onAction}
 							disabled={phase === "walking"}
 						/>
-						<Btn
-							label="Follow one person"
-							pressed={follow}
-							onClick={() => {
-								setFollow((f) => !f);
-								setRevealed(false);
-							}}
-						/>
-						{follow && (
+						{!walkUnavailable && (
+							<Btn
+								label="Follow one person"
+								pressed={follow}
+								onClick={() => {
+									setFollow((f) => !f);
+									setRevealedFor(null);
+								}}
+							/>
+						)}
+						{following && (
 							<>
 								<Btn
 									label="Someone else"
-									onClick={() => {
-										setPick((p) => p + 1);
-										setRevealed(false);
-									}}
+									onClick={() => setPick((p) => p + 1)}
 								/>
 								<Btn
 									label={revealed ? "Hide the answer" : "Show the answer"}
-									pressed={revealed}
-									onClick={() => setRevealed((r) => !r)}
+									onClick={() => setRevealedFor(revealed ? null : person)}
 								/>
 							</>
 						)}
 					</div>
-					{follow && (
+					{following && (
 						<p
 							data-testid="followed-person"
 							className="mt-2 font-mono text-[11px] leading-relaxed text-zinc-300"
