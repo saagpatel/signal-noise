@@ -9,6 +9,9 @@ test("the market chapter guesses first, then shows the counts in the JSON", asyn
 	await page.goto("/chapter/the-market/");
 	await expect(page.getByTestId("century-result")).toHaveCount(0);
 	await page.getByRole("button", { name: "None" }).click();
+	await expect(page.getByRole("status")).toContainText(
+		`The real record has ${tails.whole.real[1]}.`,
+	);
 	for (const [i, k] of tails.thresholds.entries()) {
 		await expect(page.getByTestId(`real-${k}`)).toHaveText(
 			tails.whole.real[i].toLocaleString("en-US"),

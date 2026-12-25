@@ -6,8 +6,9 @@ import {
 	bucketOf,
 	formatCount,
 	GUESS_BUCKETS,
+	fallShare,
 	MARKET,
-	removedShare,
+	monthOf,
 	tailRows,
 } from "@/lib/market-tails";
 
@@ -46,7 +47,7 @@ export function CenturyOfDays() {
 	const rows = tailRows(rescaled);
 	const real5 = MARKET.whole.real[FIVE];
 	const years = Math.round(MARKET.days / 252);
-	const share = Math.round(removedShare() * 100);
+	const share = Math.round(fallShare() * 100);
 	const left = MARKET.rescaled.real[FIVE];
 	const days = MARKET.days.toLocaleString("en-US");
 
@@ -58,9 +59,9 @@ export function CenturyOfDays() {
 			<p className="font-serif text-lg font-light leading-relaxed text-zinc-300">
 				The bell curve says a day beyond 5 deviations should come about once in
 				6,900 years. The record covers about {years} years and {days} trading
-				days, from July 1926 to October 2026. A deviation here is one standard
-				deviation of the whole record. Before you look: how many days do you
-				think landed beyond 5 deviations?
+				days, from {monthOf(MARKET.firstDay)} to {monthOf(MARKET.lastDay)}. A
+				deviation here is one standard deviation of the whole record. Before you
+				look: how many days do you think landed beyond 5 deviations?
 			</p>
 			<div
 				role="group"
@@ -79,9 +80,13 @@ export function CenturyOfDays() {
 					</button>
 				))}
 			</div>
-			{guess !== null && (
-				<div data-testid="century-result" className="mt-6">
-					<p className="font-serif text-lg font-light leading-relaxed text-zinc-300">
+			{/* Always on the page, so a screen reader hears the answer arrive. */}
+			<p
+				role="status"
+				className="mt-6 font-serif text-lg font-light leading-relaxed text-zinc-300 empty:hidden"
+			>
+				{guess !== null && (
+					<>
 						{guess === bucketOf(real5)
 							? "Your guess holds."
 							: `You guessed ${GUESS_BUCKETS[guess].label.toLowerCase()}.`}{" "}
@@ -91,7 +96,11 @@ export function CenturyOfDays() {
 						</strong>{" "}
 						such days. The real record has{" "}
 						<strong className="text-white">{real5}</strong>.
-					</p>
+					</>
+				)}
+			</p>
+			{guess !== null && (
+				<div data-testid="century-result">
 					<div className="mt-4 flex flex-col gap-4">
 						{rows.map((row) => (
 							<div
@@ -145,12 +154,12 @@ export function CenturyOfDays() {
 						</p>
 					)}
 					<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-300">
-						Dividing each day by the swing of the last 21 trading days removes{" "}
-						{share} percent of the days beyond 5 deviations, from {real5} to{" "}
-						{left}, because wild days tend to arrive in wild stretches. It does
-						not remove them all: {left} remain against{" "}
-						{formatCount(MARKET.rescaled.expected[FIVE])} expected, so changing
-						volatility explains part of the fat tails and not the rest.
+						Now judge each day against the swing of the 21 trading days before
+						it. The count beyond 5 deviations falls by {share} percent, from{" "}
+						{real5} to {left}, because wild days tend to arrive in wild
+						stretches. But {left} is still far above the{" "}
+						{formatCount(MARKET.rescaled.expected[FIVE])} you would expect.
+						Changing volatility explains part of the fat tails, not all of them.
 					</p>
 					<p className="mt-4 font-serif text-base font-light leading-relaxed text-zinc-400">
 						Some of these days have names. The Dow moves below are not the
