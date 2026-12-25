@@ -109,17 +109,17 @@ export default function TheEvidenceContent() {
 					The Pattern
 				</h2>
 				<p className="font-serif text-lg font-light leading-relaxed text-zinc-300">
-					Six chapters. Four of the models run one equation: end belief equals
-					start belief plus evidence, in log-odds. Those four are The Test, The
-					Signal, The Forecast and The Update. The base rate fooled the doctor.
-					Noise fooled the astronomer. Aggregation tamed the forecaster.
-					Anchoring trapped the updater. Fat tails humbled the trader. And
-					correlation deceived the jury.
+					Six chapters. Five of the models run one equation: end belief equals
+					start belief plus evidence, in log-odds. Those five are The Test, The
+					Signal, The Forecast, The Update and this chapter&apos;s own. The base
+					rate fooled the doctor. Noise fooled the astronomer. Aggregation tamed
+					the forecaster. Anchoring trapped the updater. Fat tails humbled the
+					trader. And correlation deceived the jury.
 				</p>
 				<p className="mt-4 font-serif text-lg font-light leading-relaxed text-zinc-400">
-					In the final chapter, you will put those four models on one line. One
-					slider gives each of them more evidence, and each dot moves up exactly
-					as far as it moves right.
+					In the final chapter, you will put the first four of those on one
+					line. One slider gives each of them more evidence, and each dot moves
+					up exactly as far as it moves right.
 				</p>
 			</NarrativeBlock>
 		</div>
