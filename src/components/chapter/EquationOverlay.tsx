@@ -52,7 +52,11 @@ export function EquationOverlay({
 		<div
 			ref={containerRef}
 			data-testid="equation"
-			className="rounded-lg border border-border bg-surface/50 p-6 text-center"
+			// A long formula scrolls in its own box on a phone, by keyboard too.
+			role="region"
+			aria-label="Equation"
+			tabIndex={0}
+			className="overflow-x-auto rounded-lg border border-border bg-surface/50 p-6 text-center"
 			dangerouslySetInnerHTML={{ __html: html }}
 		/>
 	);
