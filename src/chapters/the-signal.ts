@@ -21,9 +21,8 @@ const config: ChapterConfig = {
 			max: 4.0,
 			step: 0.1,
 			defaultValue: 2.0,
-			unit: "\u03c3",
 			description:
-				"Amplitude threshold for flagging a detection (in standard deviations)",
+				"Amplitude threshold for flagging a detection (1 is one standard deviation at noise level 1)",
 		},
 		{
 			id: "signalStrength",
@@ -32,9 +31,8 @@ const config: ChapterConfig = {
 			max: 3.0,
 			step: 0.1,
 			defaultValue: 1.0,
-			unit: "\u03c3",
 			description:
-				"How far the signal rises above the noise floor (in standard deviations)",
+				"How far the signal rises above the noise floor (1 is one standard deviation at noise level 1)",
 		},
 		{
 			id: "noiseStd",
